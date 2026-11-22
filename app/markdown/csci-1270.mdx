@@ -1,8 +1,8 @@
 ---
 title: "Databases Notes"
-summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions"
+summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions • Crash Recovery • Vector Databases"
 publishedAt: "2026-09-13"
-updatedAt: "2026-11-12"
+updatedAt: "2026-11-21"
 tags:
   - "notes"
 ---
@@ -634,3 +634,157 @@ This can be fixed by ==strong strict two-phase locking==. The transaction is onl
     In ==wound-wait== (young-waits-for-old), if $T_r$ has a higher priority than $T_h$, then $T_h$ is aborted and releases the lock. If $T_r$ has a younger timestamp, then it waits.
 
     When a transaction restarts, its priority is set to its original timestamp to prevent it from getting starved for resources.
+
+
+## Crash Recovery
+
+Recovery algorithms ensure atomicity, consistency, and durability despite failures. They have two parts. The first is actions during normal processing that make recovery possible. The second is actions after a failure that restore the database.
+
+Storage comes in three types:
+- ==Volatile== storage does not persist after power loss, like DRAM.
+- ==Non-volatile== storage does, like SSDs and HDDs.
+- ==Stable== storage survives every possible failure. It does not exist, but we approximate it with redundancy across multiple devices.
+
+### Failures
+
+There are three classes of failures.
+1. Transaction failures. A logical error is when a transaction cannot complete, such as an integrity constraint violation, invalid input, or arithmetic error. An internal state error is when the DBMS must terminate a transaction, such as for a deadlock or resource exhaustion.
+2. System failures. A software failure is a problem with the OS or DBMS that causes an exception or fault. A hardware failure is a problem like a power loss. We make the fail-stop assumption that non-volatile storage is not corrupted by a crash.
+3. Storage media failures. A non-reparable hardware failure, like a disk failure. We assume that these kinds of failures are detectable, such as through using a checksum. No DBMS can recover from this, so the database must be restored from an archive.
+
+The DBMS can guarantee atomicity for the first two problems. Changes should be durable once the DBMS says a transaction committed, and no partial changes should be durable if it is aborted. 
+
+### Buffer Pool Policies
+
+==Undo== removes the effects of an incomplete or aborted transaction. ==Redo== reapplies the effects of a committed transaction for durability.
+
+How the DBMS supports undo and redo depends on how it manages the buffer pool.
+- A ==steal== policy allows an uncommitted transaction to write its updates to disk, which is useful when we run out of buffer space. No-steal does not allow this.
+- A ==force== policy requires all of a transaction's updates to be written to disk before it commits. No-force does not require this.
+
+No-steal and force is the easiest. We never undo an aborted transaction because its changes were never written, and we never redo a committed one because its changes were already written. However, the write set cannot exceed physical memory, so no system implements this.
+
+==Shadow paging== is an example of no-steal and force. The DBMS copies pages on write to make two versions. The primary has only committed changes, and the shadow has changes from uncommitted transactions. On commit, we overwrite the root to point to the shadow, which swaps the two. Undo means removing the shadow pages, and redo is not needed. 
+
+However, shadow paging has disadvantages. Copying the page table is expensive; commit must flush every updated page, the page table, and the root; data gets fragmented; we need garbage collection; and only one writer transaction is supported at a time.
+
+### Write-Ahead Logging
+
+==Write-ahead logging== (WAL) uses steal and no-force, and almost every DBMS does this. It assumes crashes, and therefore recovery, are rare. We trade high runtime performance for lower recovery performance.
+
+The DBMS keeps an append-only log which is written to stable storage. It has enough information to undo and redo changes. The ==WAL property== requires that the log records for a change to an object are written to disk before that object is flushed. A transaction is not committed until all its log records are on stable storage. 
+
+WAL is efficient because it is small and written sequentially. If a transaction updates 100 tuples in 100 pages, we write 100 log records, which may fit in one page, instead of 100 dirty pages.
+
+Each transaction writes a `<BEGIN>` record. Each update record has the transaction id, object id, before value (for undo), and after value (for redo). When the transaction finishes, it writes a `<COMMIT>` record and flushes the log before telling the application.
+
+Flushing the log on every commit would become a bottleneck. ==Group commit== batches multiple log flushes together. ==Flush trigger== forces the log buffer to be flushed when it is full or after a timeout, such as 5 ms.
+
+### Checkpoints
+
+The DBMS periodically takes a ==checkpoint== that flushes all buffers to disk. This synchronizes the WAL and the data pages, and tells us how far back we need to replay the log after a crash. 
+
+A blocking checkpoint:
+1. Pauses all queries
+2. Flushes all WAL records in memory to disk
+3. Flushes all modified pages in the buffer pool to disk
+4. Writes a `<CHECKPOINT>` entry to the WAL and flushes it
+5. Resumes queries
+
+Checkpointing too often hurts runtime performance. Checkpointing too rarely makes checkpoints large and recovery slow.
+
+### ARIES
+
+==ARIES== (Algorithm for Recovery and Isolation Exploiting Semantics) was developed at IBM in the early 1990s. It has three main ideas:
+- Write-ahead logging with a steal and no-force buffer pool policy
+- Repeating history during redo, which restores the exact state before the crash
+- Logging changes during undo, so that undo actions are not repeated if there are repeated failures
+
+Every log record has a unique ==log sequence number== (LSN), which gives a logical timeline for the database. Components track different LSNs:
+
+| Name | Location | Definition |
+| --- | --- | --- |
+| `flushedLSN` | Memory | Latest LSN in the log on disk |
+| `pageLSN` | Each page | Latest update to that page |
+| `lastLSN` | Each transaction | Latest record of that transaction |
+| `MasterRecord` | Disk | LSN of the latest checkpoint |
+
+The WAL property in terms of LSNs is that a page $x$ can only be written to disk if the `pageLSN` is less than or equal to the flushedLSN. The `pageLSN` is updated every time a transaction modifies the page, and the `flushedLSN` is updated every time the WAL buffer is written to disk.
+
+When a transaction commits, the DBMS writes a `COMMIT` record and flushes the log up to that record. These are sequential, synchronous writes, which ensures durability. After the commit succeeds, it writes a `TXN-END` record, which does not need to be flushed immediately. It means no more records for that transaction will appear.
+
+### Transaction Abort
+
+Aborting is a special case of undo applied to one transaction. For efficiency, each log record also stores a `prevLSN`, the previous LSN of the same transaction, which forms a linked list for each transaction.
+
+Additionally, we need to log the steps we take to undo a transaction. A ==compensation log record== (CLR) describes the action taken to undo a previous update. It has all the fields of an update record plus an undoNext pointer, the next LSN to be undone. The DBMS does not wait for CLRs to be flushed before telling the application that the transaction aborted.
+
+The abort algorithm is:
+1. Write an `ABORT` record
+2. Go through the transaction's updates in reverse order. For each one, write a CLR and restore the old value.
+3. Write a `TXN-END` record and release locks
+
+CLRs never need to be undone.
+
+### Recovery Phases
+
+After a crash, ARIES recovers in three phases.
+1. ==Analysis==. Scan the log forward from the last checkpoint (found by the MasterRecord) to find which transactions were active at the crash.
+2. ==Redo==. Repeat all actions from the checkpoint, even for transactions that will abort. This reconstructs the state at the time of the crash.
+3. ==Undo==. Reverse the actions of transactions that did not commit before the crash.
+
+If the DBMS crashes during recovery, we just run recovery again. Analysis does not change anything. Redo is idempotent and creates no new log records. Undo is safe because CLRs are never undone, which ensures forward progress.
+
+## Vector Databases
+
+Traditional DBMSs are good at searching structured data, such as `age > 19`, but not unstructured data like text, images, audio, and video. A ==vector database== stores unstructured data along with its ==vector embeddings==. These are dense vectors with hundreds to thousands of dimensions that capture semantic features. Embeddings that are close in vector space correspond to semantically similar items.
+
+To query, we do ==similarity search==, which finds the top-$k$ nearest neighbors of a query vector. Common similarity metrics are Euclidean distance and cosine similarity. There are two concerns. Distance computations cost proportional to the number of dimensions, and vectors are large so they have a large memory footprint.
+
+![Similarity metrics](/csci-1270/similarity-metrics.png)
+
+### Indexes
+
+A ==flat index== is brute force. It compares the query to all $N$ vectors with $D$ dimensions each. Results are exact but it does not scale.
+
+An ==inverted file index== (IVF) clusters the vectors into $K$ groups around centroids. At query time, we find the closest centroid and only search its cluster. This is much faster, but the nearest neighbors may be in a different cluster.
+
+![IVF complexity](/csci-1270/ivf-complexity.png)
+
+To handle border cases, we may want to either replicate border vectors into neighboring clustors, or search multiple clusters. 
+
+A ==hierarchical navigable small world== (HNSW) index is a graph based index. Each vector is a node connected to nearby vectors, so the graph is a ==navigable small world==. We can reach any node from any other in a few hops by greedily moving to the neighbor closest to the query.
+
+A single graph can get stuck in a local minimum or take many hops. HNSW fixes this by stacking multiple layers, similar to a skip list. The bottom layer contains every vector. Each higher layer contains a random subset of the layer below, so it is sparser and has longer links.
+
+To search, we start at an entry point in the top layer and greedily walk to the node closest to the query. That node becomes the entry point for the next layer down. We repeat until we reach the bottom layer, where we keep a list of the best candidates and return the top-$k$. Upper layers take big steps and the bottom layer refines the result, so search takes roughly $O(\log N)$ hops.
+
+To insert, we randomly pick the highest layer for the new vector, with higher layers being exponentially less likely. We search down to that layer, then at each layer from there to the bottom we connect the vector to its closest neighbors.
+
+Three parameters control the tradeoffs. $M$ is the max number of neighbors per node, `efConstruction` is the candidate list size when building, and `efSearch` is the candidate list size when querying. Larger values give better recall but cost more time and memory. HNSW has high recall and fast queries, but the graph takes a lot of memory and is harder to update and store on disk than IVF.
+
+Exact k-nearest neighbor (==kNN==), such as a flat index, computes the distance to every vector. Approximate nearest neighbor (==ANN==), such as IVF or HNSW, is not guaranteed to return the most similar vectors, so it trades recall for speed.
+
+### Quantization
+
+==Vector quantization== shrinks vectors by approximating them with lower precision, which speeds up search and reduces storage. There are three types:
+- Scalar quantization reduces the precision of each component
+- Binary quantization represents each vector as a bit vector
+- Product quantization splits vectors into sub-vectors and approximates them with codebooks
+
+Quantized search is fast but approximate, while full precision search is accurate but slow. We can get both with a two stage pipeline. First, over-retrieve with quantized vectors to get a larger set of candidates, such as the top 100. Then ==re-rank== those candidates by fetching their full vectors and recomputing exact distances to output the final top $N$, such as 10. We cannot recover neighbors that were missed in the first stage.
+
+### Integration with SQL
+
+Hybrid queries combine vector search with relational filters, for example in pgvector. The order of operators matters. If we take the top 5 first and then filter on `season = 'winter'`, we may be left with only 2 results and miss other qualifying rows. Filtering first avoids this but may be slower. The DBMS must consider both SQL semantics and the performance and recall tradeoffs of vector indexes.
+
+### Retrieval Augmented Generation
+
+LLMs only know their training data, so they lack private or up to date data. In ==retrieval augmented generation== (RAG), we embed documents into a vector database, retrieve the chunks most similar to the user's query, and give them to the LLM as context.
+
+To embed for retrieval:
+1. Chunk long documents into coherent pieces of roughly 100 to 300 words, keeping sentence boundaries. Each chunk becomes one vector.
+2. Preprocess following the embedding model's recommended formatting.
+3. Use the same embedding model for indexing and querying.
+4. Store the vector with its raw text chunk and metadata such as title, timestamp, and source.
+5. Embed the full user query, optionally with a context prompt.
