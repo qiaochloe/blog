@@ -2,7 +2,7 @@
 title: "Databases Notes"
 summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions"
 publishedAt: "2026-09-13"
-updatedAt: "2026-11-11"
+updatedAt: "2026-11-12"
 tags:
   - "notes"
 ---
@@ -454,7 +454,7 @@ Sort-merge join is useful when the input tables are already sorted, if the outpu
 
 ## Query Planning
 
-A DBMS converts a query into a plan comprised of logical operators. Data flows from the leaves up toward the root, which is the result of the query. 
+A DBMS needs to convert a query into a plan comprised of logical operators. Data flows from the leaves up toward the root, which is the result of the query. 
 
 ![Query planning](/csci-1270/query-planning.png)
 
@@ -462,13 +462,11 @@ A DBMS's ==processing model== defines how the system executes a query plan. Ther
 
 ### Iterator Model
 
-In the iterator model, each query plan operator implements three functions: `open()`, `next()`, and `close()`. 
+In the iterator model, each query plan operator implements three functions: `open()`, `next()`, and `close()`. The model pulls tuples one at a time through a chain of `next()` calls. Each operator produces a single tuple on demand and passes it immediately to its parent, which processes it before asking for the next one.
 
-The model pulls tuples one at a time through a chain of `next()` calls. Each operator produces a single tuple on demand and passes it immediately to its parent, which processes it before asking for the next one.
+This model allows for tuple pipelining. However, some operators like hash joins, hash aggregates, and `ORDER BY` must block until their child emit all their tuples. These are called **pipeline breakers**.
 
-This model allows for tuple pipelining. However, some operators like hash joins, hash aggregates, and `ORDER BY` must block until their child emit all their tuples. These are called pipeline breakers. 
-
-Because only one tuple exists in flight per operator at any moment, there is no need to materialize a whole intermediate result set between operators. Furthermore, it is easy to implement `LIMIT`. 
+Because only one tuple exists in flight per operator at any moment, there is no need to materialize a whole intermediate result set between operators, saving memory. Furthermore, it is easy to implement `LIMIT`. 
 
 ![Iterator model](/csci-1270/iterator-model.png)
 
@@ -496,11 +494,11 @@ It avoids the memory issues in the materialization model, since only one batch i
 
 ## Query Optimization
 
-Query optimization turns a query into an executable plan in two phases.
+Query optimization turns a query into an executable plan. It has two phases:
 
-1. The ==logical plan== is a tree of relational algebra operators. The DBMS uses **heuristic** rewrite rules to transform the tree into an equivalent tree. The goal is the increase the likelihood of finding the optimal plan in the cost-based optimization phase.
+1. First, we need to create a ==logical plan==, which is a tree of relational algebra operators. We use **heuristic** rewrite rules to transform the tree into an equivalent tree. The goal is the increase the likelihood of finding the optimal plan in the cost-based optimization phase.
 
-2. The ==physical plan==[^phys-plan] assigns algorithms and access methods to each logical operator. Using a **cost model**, the optimizer searches the space of possible physical plans for the cheapest plan.
+2. Next, we need a ==physical plan==,[^phys-plan] which assigns algorithms and access methods to each logical operator. Using a **cost model**, the optimizer searches the space of possible physical plans for the cheapest plan.
 
 [^phys-plan]: In Postgres, `EXPLAIN` prints the plan chosen for a given query, plus the estimated cost and result set size. `ANALYZE` runs the query and prints the actual values.
 
@@ -516,17 +514,17 @@ Some examples of logical plan heuristics are:
 
 ### Enumerating Physical Plans
 
-First, the DBMS needs to estimate different plans:
+First, we need to estimate different plans:
 1. For each table, we need to pick the best access path
 2. Then we need to enumerate all possible join orderings for the tables
-3. For each ordering we need to enumerate possible join implementations
+3. For each ordering, we need to enumerate possible join implementations
 
 To choose the join ordering and implement, one common approach is to use a ==left-deep join tree==, where every join's right input is a base table rather than an intermediate result:
 1. Pick two tables to join
 2. Pick a third one to join with the results as the right relation
 3. Repeat until all tables are joined
 
-Restricting the right input to a base table has two advantages
+Restricting the right input to a base table has multiple advantages:
 1. Enumerating orderings becomes a permutation problem (n! for n tables) instead of also enumerating tree shapes
 2. Dynamic programming optimizers can cache and reuse overlapping subproblems
 3. It also enables pipelining, since the base table on the right can be streamed without materializing intermediate results
@@ -562,7 +560,7 @@ For example, we may want to allow multiple threads to read and update a B+ tree 
 - Threads read and modify the contents of a single node at the same time
 - Threads traverse and split or merge the tree structure at the same time
 
-The solution to this is ==latch crabbing==, also called latch coupling or hand-over-hand latching. A ==latch== is a concurrency primitive which protects data structures in memory. Similar to a rwlock, a latch in read mode allows multiple threads to read from the same object at the same time, while a latch in write mode only allows one thread to access the object. 
+One solution to this is ==latch crabbing==, also called latch coupling or hand-over-hand latching. A ==latch== is a concurrency primitive which protects data structures in memory. Similar to a rwlock, a latch in read mode allows multiple threads to read from the same object at the same time, while a latch in write mode only allows one thread to access the object. 
 
 To access or modify a B+ tree, a process needs to:
 1. Get latch for parent
@@ -571,7 +569,7 @@ To access or modify a B+ tree, a process needs to:
 
 However, if there are many threads that want to update the B+ tree, taking a write latch on the root every time can become a bottleneck. One solution to this is to use an ==optimistic latching algorithm==. Instead of assuming that there will be a split or merge, we optimistically traverse the three using read latches, and then set a write latch on the leaf. If the leaf is not safe, then we need to release all the latches and restart the traversal with the pessimistic algorithm.
 
-It is also possible to use latch crabbing when we do a scan through the leaf nodes. There will be no deadlocks because all threads will go in the same direction. 
+It is also possible to use latch crabbing when we do a scan through the leaf nodes. There will be no deadlocks because all threads will try to grab latches in the same order.
 
 ## Transactions
 
@@ -585,14 +583,16 @@ In SQL, a transaction starts with the `BEGIN` command and stops either with `COM
 
 ### Conflict Serializability
 
-Even though we want the end result to be as if there is isolation between transactions, we also want to interleave transactions to increase concurrency. Formally, a **serial schedule** is some schedule that does not interleave the actions of different transactions. (There can be multiple serial schedules for multiple concurrent transactions.) An **equivalent schedule** is one where the effect of executing the schedule is identical to the effect of executing another schedule. A **serializable schedule** is a schedule that is equivalent to some serial schedule, such that the resulting state is equivalent to any one of the possible serial executions.
+Even though we want the end result to be as if there is isolation between transactions, we also want to interleave transactions to increase concurrency. 
+
+Formally, a ==serial schedule== is some schedule that does not interleave the actions of different transactions. (There can be multiple serial schedules for multiple concurrent transactions.) An ==equivalent schedule== is one where the effect of executing the schedule is identical to the effect of executing another schedule. A ==serializable schedule== is a schedule that is equivalent to some serial schedule. The resulting state of a serializable schedule is equivalent to any one of the possible serial executions.
 
 To determine serializability, we check if there are conflicting operations. Two operations conflict if they are by different transactions, they are on the same object, and one of them is a write. If that happens, we can have the following conflicts:
-- **Read-write** conflicts result in **unrepeatable reads** (transaction gets different values when reading the same object multiple times)
+- **Read-write** conflicts result in **unrepeatable reads**, where a transaction gets different values when reading the same object multiple times
 - **Write-read** conflicts result in **dirty reads**, where one transaction reads data written by another transaction that has not been committed yet
 - **Write-write** conflicts leads to **lost updates** where one transaction overwrites uncommitted data from another uncommitted transaction
 
-Two schedules are **conflict equivalent** if they involves the same actions of the same transactions, and every pair of conflicting actions is ordered the same way. A schedule is **conflict serializable** if it is conflict equivalent to some serial schedule. 
+Two schedules are ==conflict equivalent== if they involves the same actions of the same transactions, and every pair of conflicting actions is ordered the same way. A schedule is ==conflict serializable== if it is conflict equivalent to some serial schedule. 
 
 We can construct a dependency (precedence) graph where each node represents a transaction. There is an edge from $T_i$ to $T_j$ if an operation $O_i$ conflicts with an operation $O_j$, and $O_i$ appears earlier than $O_j$ in the schedule. A schedule is conflict serializable iff its dependency graph is acyclic.
 
@@ -606,15 +606,13 @@ Transactions request locks, the ==lock manager== grants or blocks requests, and 
 
 ==Two-phase locking== (2PL) is a concurrency control protocol that determines whether a transaction can access an object **without** needing to know all the queries that a transaction will execute ahead of time. 
 
-1. In the growing phase, each transaction requests the locks it needs from the lock manager.
+1. In the **growing phase**, each transaction requests the locks it needs from the lock manager.
 
-2. In the shrinking phase, the transaction is only allowed to release or downgrade locks it has acquired. It cannot acquire new locks or upgrade locks. The shrinking phase is denoted by the first release or downgrade.
+2. In the **shrinking phase**, the transaction is only allowed to release or downgrade locks it has acquired. It cannot acquire new locks or upgrade locks. The shrinking phase is denoted by the first release or downgrade.
 
-2PL guarantees conflict-serializability. This is because at the end of the growth phase (==lock point==), the transaction has acquired all the locks it will acquire, and any conflicting transaction must have released the relevant earlier or must wait. The order of lock points gives us the equivalent serial order. 
+2PL guarantees conflict-serializability. This is because at the end of the growth phase (==lock point==), the transaction has acquired all the locks it will acquire, and any conflicting transaction must have released the relevant earlier or must wait. The order of lock points gives us the equivalent serial order. Note that there are potential schedules that are serializable but would not be allowed by 2PL because locking limits concurrency. 
 
-There are potential schedules that are serializable but would not be allowed by 2PL because locking limits concurrency. 
-
-Furthermore, 2PL can still lead to dirty reads which may require cascading aborts. Suppose transaction $T_1$ acquires the lock, writes, and then releases the lock to $T_2$. Then $T_2$ would be performing a dirty read on the uncommitted data. If we need to abort $T_1$, then we also need to abort $T_2$.  
+2PL can still lead to dirty reads which may require cascading aborts. Suppose transaction $T_1$ acquires the lock, writes, and then releases the lock to $T_2$. Then $T_2$ would be performing a dirty read on the uncommitted data. If we need to abort $T_1$, then we also need to abort $T_2$.  
 
 This can be fixed by ==strong strict two-phase locking==. The transaction is only allowed to release locks after it has been committed or aborted. This allows only conflict serializable schedules, but it is often stronger than needed.
 
