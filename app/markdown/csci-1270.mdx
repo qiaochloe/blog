@@ -2,7 +2,7 @@
 title: "Databases Notes"
 summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions • Crash Recovery • Vector Databases"
 publishedAt: "2026-09-13"
-updatedAt: "2026-11-21"
+updatedAt: "2026-11-29"
 tags:
   - "notes"
 ---
@@ -729,9 +729,10 @@ CLRs never need to be undone.
 ### Recovery Phases
 
 After a crash, ARIES recovers in three phases.
-1. ==Analysis==. Scan the log forward from the last checkpoint (found by the MasterRecord) to find which transactions were active at the crash.
-2. ==Redo==. Repeat all actions from the checkpoint, even for transactions that will abort. This reconstructs the state at the time of the crash.
+1. ==Analysis==. Scan the log forward from the last checkpoint (found by the MasterRecord). Note which transactions are active.
+2. ==Redo==. Repeat all actions from the checkpoint, tracking which transactions are active. This reconstructs the state at the time of the crash.
 3. ==Undo==. Reverse the actions of transactions that did not commit before the crash.
+4. Write a commit record for each undone transaction to mark it as done.
 
 If the DBMS crashes during recovery, we just run recovery again. Analysis does not change anything. Redo is idempotent and creates no new log records. Undo is safe because CLRs are never undone, which ensures forward progress.
 
@@ -745,7 +746,7 @@ To query, we do ==similarity search==, which finds the top-$k$ nearest neighbors
 
 ### Indexes
 
-A ==flat index== is brute force. It compares the query to all $N$ vectors with $D$ dimensions each. Results are exact but it does not scale.
+A ==flat index== compares the query to all $N$ vectors with $D$ dimensions each. Although the results are correct, it does not scale.
 
 An ==inverted file index== (IVF) clusters the vectors into $K$ groups around centroids. At query time, we find the closest centroid and only search its cluster. This is much faster, but the nearest neighbors may be in a different cluster.
 
@@ -753,15 +754,11 @@ An ==inverted file index== (IVF) clusters the vectors into $K$ groups around cen
 
 To handle border cases, we may want to either replicate border vectors into neighboring clustors, or search multiple clusters. 
 
-A ==hierarchical navigable small world== (HNSW) index is a graph based index. Each vector is a node connected to nearby vectors, so the graph is a ==navigable small world==. We can reach any node from any other in a few hops by greedily moving to the neighbor closest to the query.
+A ==hierarchical navigable small world== (HNSW) index is a graph-based index. Each vector is a node connected to nearby vectors. We can reach any node from any other in a few hops by greedily moving to the neighbor closest to the query.
 
 A single graph can get stuck in a local minimum or take many hops. HNSW fixes this by stacking multiple layers, similar to a skip list. The bottom layer contains every vector. Each higher layer contains a random subset of the layer below, so it is sparser and has longer links.
 
-To search, we start at an entry point in the top layer and greedily walk to the node closest to the query. That node becomes the entry point for the next layer down. We repeat until we reach the bottom layer, where we keep a list of the best candidates and return the top-$k$. Upper layers take big steps and the bottom layer refines the result, so search takes roughly $O(\log N)$ hops.
-
-To insert, we randomly pick the highest layer for the new vector, with higher layers being exponentially less likely. We search down to that layer, then at each layer from there to the bottom we connect the vector to its closest neighbors.
-
-Three parameters control the tradeoffs. $M$ is the max number of neighbors per node, `efConstruction` is the candidate list size when building, and `efSearch` is the candidate list size when querying. Larger values give better recall but cost more time and memory. HNSW has high recall and fast queries, but the graph takes a lot of memory and is harder to update and store on disk than IVF.
+To search, we start at an entry point in the top layer and greedily walk to the node closest to the query. That node becomes the entry point for the next layer down. We repeat until we reach the bottom layer, where we keep a list of the best candidates and return the top-$k$. The search takes roughly $O(\log N)$ hops.
 
 Exact k-nearest neighbor (==kNN==), such as a flat index, computes the distance to every vector. Approximate nearest neighbor (==ANN==), such as IVF or HNSW, is not guaranteed to return the most similar vectors, so it trades recall for speed.
 
@@ -774,13 +771,18 @@ Exact k-nearest neighbor (==kNN==), such as a flat index, computes the distance 
 
 Quantized search is fast but approximate, while full precision search is accurate but slow. We can get both with a two stage pipeline. First, over-retrieve with quantized vectors to get a larger set of candidates, such as the top 100. Then ==re-rank== those candidates by fetching their full vectors and recomputing exact distances to output the final top $N$, such as 10. We cannot recover neighbors that were missed in the first stage.
 
-### Integration with SQL
+### Hybrid Search
 
-Hybrid queries combine vector search with relational filters, for example in pgvector. The order of operators matters. If we take the top 5 first and then filter on `season = 'winter'`, we may be left with only 2 results and miss other qualifying rows. Filtering first avoids this but may be slower. The DBMS must consider both SQL semantics and the performance and recall tradeoffs of vector indexes.
+Hybrid search ranks rows by vector similarity and also restricts them with SQL predicates. This is a difficult problem to solve because the index results don't necessarily work well with filters. 
+
+For example, suppose our hybrid query involves returning the top-k that satisfy a predicate. If we filter after index, the top-k might not contain rows that satisfy the predicate. If we filter beforehand, we cannot take advantage of the index, and we have to compute exact distances for every match.
+
+**References**:
+- [Hybrid Search Patterns with Postgres and pgvector](https://www.crunchydata.com/blog/hybrid-vector-search)
 
 ### Retrieval Augmented Generation
 
-LLMs only know their training data, so they lack private or up to date data. In ==retrieval augmented generation== (RAG), we embed documents into a vector database, retrieve the chunks most similar to the user's query, and give them to the LLM as context.
+LLMs only know their training data, so they lack private or up-to-date data. In ==retrieval augmented generation== (RAG), we embed documents into a vector database, retrieve the chunks most similar to the user's query, and give them to the LLM as context.
 
 To embed for retrieval:
 1. Chunk long documents into coherent pieces of roughly 100 to 300 words, keeping sentence boundaries. Each chunk becomes one vector.
