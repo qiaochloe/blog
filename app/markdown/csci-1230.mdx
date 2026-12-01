@@ -1,37 +1,24 @@
 ---
 title: Graphics Notes
-summary: "Raster Graphics • Vector Graphics • Raytracing • Lighting • Spatial Data Structures • Texture Mapping • Antialiasing • Real-Time Graphics • OpenGL • Projection and Clipping"
+summary: "Raster Graphics • Vector Graphics • Raytracing • Lighting • Spatial Data Structures • Texture Mapping • Antialiasing • Real-Time Graphics • OpenGL • Post-Processing • Projection and Clipping"
 publishedAt: "2026-09-10"
-updatedAt: "2026-11-16"
+updatedAt: "2026-11-30"
 tags:
   - "notes"
 ---
 
 ## Introduction
 
-There are three main disciplines of graphics: modeling shape and appearance, animation, and rendering.
-
-### Modeling
-
-==Raster== (bitmap) graphics have a fixed array of pixels with values, and a fixed resolution. ==Vector== graphics are driven by display commands. It has a scalable resolution, which makes it ideal for typography and animation.
-
-### Rendering
-
-The main question rendering aims to answer is: how do we make a 3D picture appear on a 2D plane?
-
-There are two ways to think about the problem:
-1. For every point on the paper, determine which object appears at the point
-2. For every object in the scene, determine which points on the paper it covers
-
-These two approaches correspond to two major classes of rendering algorithms: raytracing and rasterization.
-
-![Raytracing and rasterization](/csci-1230/raytracing-rasterization.png)
+There are three main disciplines of graphics: modeling, animation, and rendering. There are also two ways of displaying graphics on the screen:
+- ==Raster== (bitmap) graphics describe a fixed array of pixels with values and have a fixed resolution
+- ==Vector== graphics are driven by display commands, so it is has a scalable resolution and is ideal for typography and animation
 
 ## Raster Graphics
 
+
 ### Images and Pixels
 
-An image is a 2D grid of cells called pixels, where each pixel holds some set of values. A pixel (**pic**ture + **el**ement) is a unit with some kind of value. A pixel value can represent intensity (grayscale), color (RGB), opacity, or depth. 
+An image is a 2D grid of cells called ==pixels== (**pic**ture + **el**ement). A pixel is a unit with some kind of value which represents something like intensity, color, opacity, or depth. 
 
 In the grayscale image below, each pixel requires only one value to encode its intensity. By convention, `0` is the lowest intensity (black) and `1` is the highest intensity (white).
 
@@ -84,10 +71,10 @@ It is also common to store 2D arrays of data in 1D data structures. There are tw
 
 ### Pipeline
 
-To create a vector graphic:
-1. Define object geometry
-2. Transform object (translate, rotate, scale)
-3. Define "window" on the world
+To create a vector graphic, we need to:
+1. Define the object geometry
+2. Transform the object (translate, rotate, scale)
+3. Define a "window" on the world
 4. Render into raster graphics
 
 In each of the steps of this pipeline, there are many different coordinate systems:
@@ -1175,9 +1162,9 @@ Because our texture lookups at each mip level are done via bilinear filtering, a
 
 #### Ray Differentials
 
-The derivation in [Determining Texel Coverage](#determining-texel-coverage) only works for primary rays, since it assumes a ray takes the simple form $p = o + td$ with constant origin $o$. Once a ray reflects or refracts off a surface, both its origin and direction change, so $\frac{\partial p}{\partial x}$ for the child ray depends on how the parent ray's differentials were disturbed at the surface.
+The scheme to [determine texel coverage](#determining-texel-coverage) above only works for primary rays, since it assumes a ray takes the simple form $p = o + td$ with constant origin $o$. Once a ray reflects or refracts off a surface, both its origin and direction change, so $\frac{\partial p}{\partial x}$ for the child ray depends on how the parent ray's differentials were disturbed at the surface.
 
-==Ray differentials== solve this by tracking four derivatives alongside every ray: $\frac{\partial o}{\partial x}$, $\frac{\partial o}{\partial y}$, $\frac{\partial d}{\partial x}$, $\frac{\partial d}{\partial y}$, where $o$ is the ray origin and $d$ its direction. For a primary ray, $o = P$ is constant and $d = xu + yv - kw$ as in [Primary Rays](#primary-rays), so
+==Ray differentials== solve this by tracking four derivatives alongside every ray: $\frac{\partial o}{\partial x}$, $\frac{\partial o}{\partial y}$, $\frac{\partial d}{\partial x}$, $\frac{\partial d}{\partial y}$, where $o$ is the ray origin and $d$ its direction. For a primary ray, $o = P$ is constant and $d = xu + yv - kw$, so:
 
 $$
 \frac{\partial o}{\partial x} = \frac{\partial o}{\partial y} = 0 \qquad \frac{\partial d}{\partial x} = u \qquad \frac{\partial d}{\partial y} = v
@@ -1231,9 +1218,7 @@ Recursing this way, every ray in the tree carries its own $\frac{\partial o}{\pa
 
 ## Real-Time Graphics
 
-The real-time graphics pipeline is also called the rasterization pipeline or scanline rendering pipeline.
-
-The main difference between raytracing and a real-time graphics pipeline is that we swap the loops.
+The real-time graphics pipeline is also called the rasterization pipeline or scanline rendering pipeline. The main difference between raytracing and a real-time graphics pipeline is this clever "loop swap."
 
 ```
 # raytracing
@@ -1254,7 +1239,9 @@ The real-time pipeline can be parallelized better, since each object can be inde
 
 ## Trimeshes
 
-Graphics platforms generally only know how to render triangles. Any shape can be decomposed into triangles; this process is called ==tessellation==, and a shape tessellated into triangles is a ==trimesh==.
+Graphics platforms generally only know how to render triangles. Any shape can be decomposed into triangles. This process is called ==tessellation==, and a shape tessellated into triangles is a ==trimesh==.
+
+<Extra title="What data representation should we use for triangles?">
 
 The naive representation stores each triangle as three raw vertices, which duplicates shared vertices. The better representation is a list of vertices plus a list of triangles that index into it:
 
@@ -1272,9 +1259,16 @@ For each triangle:
 - CCW order ensures that all triangles in a mesh have consistent normals
 - CCW order also enables backface culling, a rendering optimization that skips drawing triangle backs
 
-Each vertex should store interleaved position and normal data. Normals can be:
-- Per-face: one normal per triangle, computed via the cross product of two edges, $\hat{n} = \frac{(v_2-v_1) \times (v_3-v_1)}{|(v_2-v_1) \times (v_3-v_1)|}$
-- Per-vertex: computed by interpolating the normals of the triangles touching that vertex, weighted by triangle area
+Each vertex should store interleaved position and normal data. There are two different types of normals:
+- The per-face normal can be computed via the cross product of two edges:
+    $$
+    \hat{n} = \frac{(v_2-v_1) \times (v_3-v_1)}{|(v_2-v_1) \times (v_3-v_1)|}
+    $$
+- The per-vertex normal can be computed by interpolating the normals of the triangles touching that vertex, weighted by triangle area
+
+</Extra>
+
+<Extra title="How are meshses stored on disk?">
 
 Meshes are commonly stored on disk in the OBJ format. It lists vertex positions (`v`), vertex normals (`vn`), and faces that reference those by index (`f 1//1 2//1 3//1`). 
 
@@ -1285,6 +1279,131 @@ Meshes can also be generated from:
 - Procedural modeling (L-systems, shape grammars)
 - CAD modeling 
 - Generative models
+
+</Extra>
+
+### Shape Tessellation
+
+While more triangles approximate the surface better, they cost more to render. It may be preferable to instead render shapes with lower levels of detail by adjusting parameters $p_1$ and $p_2$. 
+
+#### Cubes
+
+Consider a unit cube spanning $[-0.5, 0.5]^3$. 
+
+To tessellate a cube, we split each of its six faces into an $p_1 \times p_1$ grid of tiles. For each tile, we find its four corners by stepping along the face's edges, then split it into two triangles.
+
+<Extra title="Cube Tessellation Calculations">
+
+Let a face have corners $v_{tl}$, $v_{tr}$, and $v_{br}$. The step vectors along its two edges are:
+
+$$
+\Delta_x = \frac{v_{tl} - v_{tr}}{p_1}, \qquad \Delta_y = \frac{v_{br} - v_{tr}}{p_1}
+$$
+
+The tile at row $j$ and column $i$ has corners:
+
+$$
+\begin{aligned}
+tr &= v_{tr} + i\Delta_x + j\Delta_y \\
+tl &= tr + \Delta_x \\
+br &= tr + \Delta_y \\
+bl &= br + \Delta_x
+\end{aligned}
+$$
+
+The tile is split along the diagonal from $tr$ to $bl$ into the triangles $(tr, tl, br)$ and $(tl, bl, br)$.
+
+</Extra>
+
+#### Cylinders
+
+Consider a unit cylinder of radius $0.5$, spanning $y \in [-0.5, 0.5]$.
+
+To tessellate a cylinder, we split it into $p_2$ wedges around the y-axis. Each wedge has three slices.
+1. The side slice is a strip of $p_1$ tiles stacked along the height
+2. The top and bottom cap slices are each a sector of a disk, split into $p_1$ rings from the center to the edge
+
+<Extra title="Cylinder Tessellation Calculations">
+
+The wedge $j$ spans the angles:
+
+$$
+\theta_j = \frac{2\pi j}{p_2}, \qquad \theta_{j+1} = \frac{2\pi (j + 1)}{p_2}
+$$
+
+A point on the side at angle $\theta$ and height $y$ is:
+
+$$
+(x, y, z) = (0.5\cos\theta,\ y,\ 0.5\sin\theta)
+$$
+
+Band $i$ of the side spans the heights $y_i = -0.5 + i/p_1$ and $y_{i+1}$. The normal is the gradient of $x^2 + z^2 - 0.25$, which normalizes to:
+
+$$
+n = (\cos\theta,\ 0,\ \sin\theta)
+$$
+
+Ring $i$ of a cap spans the radii $r_i = 0.5i/p_1$ and $r_{i+1}$ at $y = \pm 0.5$. Its points are $(r\cos\theta,\ \pm 0.5,\ r\sin\theta)$ and the normal is $(0, \pm 1, 0)$.
+
+Both caps use the same $\theta$, so the top and bottom triangles need opposite winding orders. Otherwise one cap faces inward and is removed by backface culling.
+
+</Extra>
+
+#### Cones
+
+Consider a unit cone with apex at $(0, 0.5, 0)$ and base radius $0.5$ at $y = -0.5$.
+
+To tessellate a cone, we split it into $p_2$ wedges around the y-axis. Each wedge has two slices.
+1. The slope slice is a strip of $p_1$ tiles stacked along the height, which shrink to a single triangle at the apex
+2. The cap slice is a sector of the base disk, split into $p_1$ rings the same way as the cylinder's cap
+
+<Extra title="Cone Tessellation Calculations">
+
+The wedge angles $\theta_j$ are found the same way as the [cylinder](#cylinders-2).
+
+The radius at height $y$ is $r(y) = (0.5 - y)/2$. A point on the slope at angle $\theta$ and height $y$ is:
+
+$$
+(x, y, z) = (r(y)\cos\theta,\ y,\ r(y)\sin\theta)
+$$
+
+Band $i$ spans the heights $y_i = -0.5 + i/p_1$ and $y_{i+1}$.
+
+The normal at a point on the slope is the normalized gradient of the implicit function, as in the raytracing section:
+
+$$
+n = \text{normalize}(2x,\ 0.5(0.5 - y),\ 2z)
+$$
+
+At the apex, $x = z = 0$ and $y = 0.5$, so the gradient is zero and the normal is undefined. Instead, we average the normals of the two base vertices of the top triangle and normalize. That puts the normal halfway between the normals of the faces that meet at the apex.
+
+The cap slice has the normal $(0, -1, 0)$ and winds the same way as the cylinder's bottom cap.
+
+</Extra>
+
+#### Spheres
+
+Consider a unit sphere of radius $0.5$ at the origin.
+
+To tessellate a sphere, we split it into $p_2$ wedges around the y-axis. Each wedge is a strip of $p_1$ tiles stacked from the north pole to the south pole.
+
+<Extra title="Sphere Tessellation Calculations">
+
+A point on the sphere is found with spherical coordinates. The angle $\theta$ goes around the y-axis and $\phi$ is measured down from the north pole:
+
+$$
+\begin{aligned}
+x &= r\sin\phi\cos\theta \\
+y &= r\cos\phi \\
+z &= -r\sin\phi\sin\theta
+\end{aligned}
+$$
+
+Wedge $j$ spans the angles $\theta_j = 2\pi j/p_2$ and $\theta_{j+1}$. Tile $i$ of the wedge spans the angles $\phi_i = \pi i/p_1$ and $\phi_{i+1}$. The four corners of a tile come from the combinations of these two pairs of angles.
+
+The normal is the gradient of $x^2 + y^2 + z^2 - 0.25$, which normalizes to the same direction as the point itself. So we just normalize each vertex's position.
+
+</Extra>
 
 ## OpenGL
 
@@ -1509,17 +1628,40 @@ out vec4 fragColor;
 
 ## Projection and Clipping
 
-The projection matrix takes the camera's view volume (a frustum) and warps it into the ==canonical view volume==, which is a cube bounded by $x,y \in [-1,1]$ and $z \in [0,-1]$. Working in a standard cube means later pipeline stages (like clipping) don't need special cases for different view volume shapes.
+### Canonical View Volume and Clip Space
+
+A ==canonical view volume== is a cuboid that contains all scene contents that will be rendered by the computer. It is generally bounded by $x,y \in [-1,1]$ and $z \in [0,-1]$. The front and back planes of the volume are called the **near clipping plane** and the **far clipping plane**.
+
+![Canonical view volume](/csci-1230/canonical-view-volume.png)
+
+In clip space, each vertex is a 4D point $(x, y, z, w)$. A vertex is inside the view volume when $-w \le x, y, z \le w$.
+
+Given clip space coordinates, dividing by $w$ gives ==normalized device coordinates== (NDC). In NDC the visible region is exactly the canonical view volume.
+
+### Projection Matrix
+
+The ==projection matrix== transforms camera space into clip space. This transform warps space such that parallel lines converge, as you would expect with a perspective view.
+
+Ultimately, to take an object to clip space, we multiply by the model matrix, the view matrix, and finally the projection matrix.
 
 ![Projection matrix](/csci-1230/projection-matrix.png)
 
-There are two kinds of projection:
-- **Parallel**: projectors are parallel
-- **Perspective**: prallel lines converge and far objects shrink
-
 ### Parallel Projection
 
-Given the view volume's width, height, and far distance, scale directly to the canonical cube:
+To construct the projection matrix for parallel projection, we first need to translate the near plane to the origin. If the camera is at $P_0$, the center of the near clipping plane is located at $P_n = P_0 - \text{near} \times w$. This gives us the matrix:
+
+$$
+\begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & 1 & \text{near} \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+$$
+
+After this, the near plane sits at $z = 0$ and the far plane at $z = -(\text{far} - \text{near})$.
+
+Then we need to scale to the canonical cube such that the u-axis is length $2$, the v-axis length $2$, and the w-axis length $1$.
 
 $$
 \begin{bmatrix}
@@ -1530,37 +1672,65 @@ $$
 \end{bmatrix}
 $$
 
+To perform the actual projection from the 4D space to the 2D view plane, OpenGL will additonal perform a matrix multiplication to drop the z coordinate.
+
 ### Perspective Projection
 
-Perspective is harder because the transform also needs to make far-away things shrink. There are two steps.
+A perspective project is harder because the transform also needs to make far-away things shrink. There are two steps:
 
-1. Scale the frustum. Given the angles $\theta_w$ and $\theta_h$, we can get the width and height of the frustum at the far plane. This allows us to scale x, y, z to fit into a canonical frustum, which has the far plane at $z=-1$ and corners at $\pm 1$.
+1. First, we need to find a transformation to turn an arbitrary perspective view volume into the canonical perspective view volume.[^cpvv] This view volume should have its far clipping plane at $z = -1$ and corners at $\pm 1$.
 
-    $$
-    \begin{bmatrix}
-    1/(\text{far}\tan(\theta_w/2)) & 0 & 0 & 0 \\
-    0 & 1/(\text{far}\tan(\theta_h/2)) & 0 & 0 \\
-    0 & 0 & 1/\text{far} & 0 \\
-    0 & 0 & 0 & 1
-    \end{bmatrix}
-    $$
+[^cpvv]: ![Canonical perspective view volume](/csci-1230/canonical-perspective-view-volume.png)
 
-    This also moves the near plane to $z = -\text{near}/\text{far}$. Let's call this value $c$.
+2. Then we need to find a transformation to turn the canonical perspective view volume to the canonical parallel view volume.[^cparvv] This view volume also has its far clipping plane at $z = -1$.
 
-2. "Unhinge" the frustum into a cuboid. Instead of keeping the bottom row of the matrix as $[0\ 0\ 0\ 1]$, we put $-1$ in the bottom row. Dividing by $w$ ("homogenizing") implements perspective.[^homogenize]
+[^cparvv]: ![Canonical parallel view volume](/csci-1230/canonical-parallel-view-volume.png)
 
-    $$
-    M_{pp} = \begin{bmatrix}
-    1 & 0 & 0 & 0 \\
-    0 & 1 & 0 & 0 \\
-    0 & 0 & 1/(1+c) & -c/(1+c) \\
-    0 & 0 & -1 & 0
-    \end{bmatrix}
-    $$
+#### Canonical Perspective View Volume
 
-[^homogenize]: Applying $M_{pp}$ to $(x,y,z,1)$ and homogenizing gives $(-x/z, -y/z, (c-z)/(z+zc), 1)$. Since x and y are divided by z, points closer to the camera (z near 0) get scaled up more, which produces perspective foreshortening.
+The arbitrary perspective view volume represents the view of the camera. It is already identical to the canonical perspective view volume except for the near and far clipping planes. We want to scale the far clipping plane $F$ such that it lines up with the canonical far plane $F'$.[^far-plane]
 
-Finally, OpenGL expects z to be $[-1, 1]$, but our standard frustrum is $[0, -1]$. To map $[0, -1]$ to $[-1, 1]$, we need a matrix that will:
+[^far-plane]: Diagram of the far plane, looking down from above. We want to transform the far plane $F$ to match the dotted canonical far plane $F'$.
+
+    ![Far plane](/csci-1230/far-plane-f.png)
+
+- On the z-axis, we want to scale $F$ from $z = -\text{far}$ to $z = -1$.
+- On the x-axis, we want to scale $F$ from $x = \text{far}\tan(\theta_w/2)$ to $x = 1$.
+- On the y-axis, we want to scale $F$ from $y = \text{far}\tan(\theta_h/2)$ to $y = 1$.
+
+$$
+\begin{bmatrix}
+1/(\text{far}\tan(\theta_w/2)) & 0 & 0 & 0 \\
+0 & 1/(\text{far}\tan(\theta_h/2)) & 0 & 0 \\
+0 & 0 & 1/\text{far} & 0 \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+$$
+
+Because distances along the z-axis were scaled by $1/\text{far}$, the near plane, which was originally at $z = -\text{near}$, was moved to $z = -\text{near}/\text{far}$. Let's call this value $c$.
+
+#### Canonical Parallel View Volume
+
+To transform the perspective volume into the parallel volume, we need to move the near plane to $z = 0$ and unhinge the frustum into a cuboid.
+
+To do this, we need to vary the amount of scale along the z-axis. At $z = -1$, there is no scaling; at $z = 0.5$, we must scale it to $z = 1$. 
+
+The trick to doing this is by using homogeneous coordinates. If we change the bottom row of the matrix to something that is not $[0\ 0\ 0\ 1]$, we will have $w$ values that are not $1$. Then we can divide the vector by $w$, homogenizing the vector once again.
+
+The unhinging transformation is $M_{pp}$, where $c$ is $\text{-near}/\text{far}$.
+
+$$
+M_{pp} = \begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & 1/(1+c) & -c/(1+c) \\
+0 & 0 & -1 & 0
+\end{bmatrix}
+$$
+
+Applying $M_{pp}$ to $(x,y,z,1)$ and homogenizing gives $(-x/z, -y/z, (c-z)/(z+zc), 1)$. Since x and y are divided by z, points closer to the camera get scaled up more, which produces perspective foreshortening. This homogenizing step is done automatically by OpenGL.
+
+Lastly, OpenGL expects z to be $[-1, 1]$, but our standard frustrum is $[0, -1]$. To map $[0, -1]$ to $[-1, 1]$, we need a matrix that will:
 1. Scale by -2 along z, bringing $[0, -1]$ to $[0, 2]$[^scale-2]
 2. Translate by -1 along z, bringing $[0, 2]$ to $[-1, 1]$
 
@@ -1575,13 +1745,242 @@ $$
 \end{bmatrix}
 $$
 
-Multiplying the frustum-scaling matrix, the unhinging matrix, and the OpenGL z-remap matrix together gives the final `glm::perspective` matrix.
+Multiplying the frustum-scaling matrix, the unhinging matrix, and the OpenGL z-remap matrix together gives the final perspective matrix.
 
 ### Clipping
 
-Clipping discards the geometry outside the view volume. In 2D this is done edge-by-edge against a rectangle (Sutherland-Hodgman algorithm). In 3D, this is done face-by-face against a cuboid.
+Clipping discards the geometry outside the view volume. In 2D this is done edge-by-edge against a rectangle using the Sutherland-Hodgman algorithm. In 3D, this is done face-by-face against a cuboid.
 
-The perspective divide (by $w$) is only well-defined for points inside the view volume; dividing by a negative or near-zero $z$ produces garbage for geometry behind the camera. Thus, clipping must happen **after** multiplying by the projection matrix but **before** the divide by $w$.
+Clipping is necessary because the perspective divide (by $w$) is only well-defined for points inside the view volume; dividing by a negative or near-zero $z$ will do very weird things. Thus, clipping must happen **after** multiplying by the projection matrix but **before** the perspective divide. Clipping is usually handled by OpenGL.
+
+## Post-Processing
+
+Some effects are easier to compute on the finished image than on the geometry. ==Post-processing== renders the scene to an offscreen image and then runs fullscreen shaders over it.
+
+### Post-Processing Pipeline
+
+The scene is first rendered into a ==framebuffer object==, or FBO, instead of the window. An FBO is a set of **attachments**, such as color buffers, depth buffers, and stencil buffers. 
+
+Each attachment is represented by either a texture or a renderbuffer. A texture can be both read and written to, while a renderbuffer can only be written to.
+
+The fragment shader writes to multiple color attachments by declaring multiple outputs, and `glDrawBuffers` says which attachments are active.
+
+Each post pass is a fragment shader that reads the previous result as a texture and writes a new image. To run a shader on every pixel, we draw a single triangle that is bigger than the screen. It needs no vertex buffer, since the vertex shader can compute positions from `gl_VertexID`.
+
+```c
+// fullscreen.vert
+out vec2 uv;
+
+void main() {
+    vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    uv = pos;
+    gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
+}
+```
+
+A pass cannot read and write the same texture. So we ping-pong between two textures. Each pass reads one and writes the other, and then they swap. The last pass writes to the screen.
+
+The order of passes matters.
+1. Outlines
+2. Bloom, which is added while values can still exceed `1`
+3. Tonemapping and gamma
+4. Color grading
+5. Composite onto the screen
+
+Each pass can be toggled, so the pipeline skips disabled passes and the remaining ones still chain together.
+
+Two details are easy to miss. The FBO textures must be reallocated whenever the window resizes. And if the final draw goes to a region of the window, `glViewport` has to be set to match.
+
+### Depth Buffers
+
+OpenGL keeps a ==depth buffer== with one value per pixel. When a fragment is drawn, it is only kept if its depth is smaller than the stored one, and then the stored depth is updated. This is how occlusion is resolved without sorting triangles.
+
+By default, we can't read this buffer. To use it in post-processing, we attach a depth texture to the FBO instead of a renderbuffer.
+
+```rust
+gl.framebuffer_texture_2d(
+    glow::FRAMEBUFFER,
+    glow::DEPTH_ATTACHMENT,
+    glow::TEXTURE_2D,
+    Some(depth),
+    0,
+);
+```
+
+The depth texture is allocated with `DEPTH_COMPONENT24`. It is also sampled with `NEAREST` filtering, since interpolating depth across a silhouette creates values that belong to no surface.
+
+The stored value is not distance from the camera. After the perspective divide, depth in $[0, 1]$ is nonlinear, and most of the precision is spent near the near plane. To get a usable distance, we undo the projection. With near plane $n$, far plane $f$, and stored depth $d$, first map back to NDC.
+
+$$
+z_{ndc} = 2d - 1
+$$
+
+Then the view space distance is
+
+$$
+z = \frac{2nf}{f + n - z_{ndc}(f - n)}
+$$
+
+```c
+float linear_depth(float d) {
+    float z = d * 2.0 - 1.0;
+    return 2.0 * near * far / (far + near - z * (far - near));
+}
+```
+
+Pixels that nothing was drawn onto keep the cleared depth of `1`. Post passes should check for this and skip them, since the background has no surface.
+
+<Extra title="Visualizing depth">
+
+Raw depth is almost entirely white, since most values bunch up near `1`. A good debug view uses linear depth on a log scale.
+
+$$
+t = \frac{\ln(z / n)}{\ln(f / n)}
+$$
+
+This keeps detail visible up close even when $f$ is large.
+
+</Extra>
+
+### Stylized Filters
+
+Stylized filters are non-photorealistic. We'll look at outlines, which draw lines where the image has an edge.
+
+Edge detection is a convolution. The ==Sobel operator== uses two kernels, one for horizontal changes and one for vertical changes.
+
+$$
+K_x = \begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}
+\qquad
+K_y = \begin{bmatrix} 1 & 2 & 1 \\ 0 & 0 & 0 \\ -1 & -2 & -1 \end{bmatrix}
+$$
+
+Convolving with each gives the gradient $(g_x, g_y)$, and the edge strength is its magnitude $\sqrt{g_x^2 + g_y^2}$. It is large when neighboring values differ sharply.
+
+Running Sobel on the color image picks up texture and shadows, which we don't want as lines. Instead we run it on geometry.
+- Depth finds silhouettes, where one object is in front of another
+- Normals find creases, where the surface bends but the depth is continuous
+
+An outline is drawn if either one is above its threshold. Using both catches edges that the other misses. For example, two faces of a cube meet at a crease with almost the same depth.
+
+Depth edges have a problem. Depth gradients grow with distance, so a fixed threshold would draw thick lines on far surfaces and miss near ones. Dividing each sample by the center pixel's depth makes the threshold relative.
+
+```c
+float d = linear_depth(at) / center_depth;
+depth_gx += KX[i] * d;
+depth_gy += KY[i] * d;
+
+vec3 n = texture(scene_normal, at).xyz;
+normal_gx += KX[i] * n;
+normal_gy += KY[i] * n;
+```
+
+The offset between samples is a multiple of the texel size, so scaling it controls line thickness. Rather than a hard cutoff, `smoothstep` around the threshold softens the line.
+
+```c
+float edge(float gradient, float threshold) {
+    return smoothstep(threshold * 0.8, threshold * 1.2, gradient);
+}
+```
+
+Finally, we mix toward a darker version of the surface color instead of black. This looks softer and more hand drawn.
+
+```c
+frag_color = vec4(mix(color.rgb, color.rgb * darken, e), e);
+```
+
+The edge mask is stored in alpha, which lets a debug view display it later.
+
+### Color Grading
+
+==Color grading== adjusts colors to set a mood. It is applied after tonemapping, when values are in $[0, 1]$.
+
+A simple approach is lift, gamma, and gain, which each target a different tonal range.
+- Lift raises the shadows
+- Gamma bends the midtones
+- Gain scales the highlights
+
+$$
+c' = \left( \text{gain} \cdot (c + \text{lift} \cdot (1 - c)) \right)^{1 / \text{gamma}}
+$$
+
+Lift is written as $c + \text{lift}(1 - c)$ so that black moves to `lift` while white stays at `1`. Each of these is a `vec3`, so each color channel can be tuned separately. Pushing blue into the shadows and orange into the highlights is a classic cinematic look.
+
+After that, contrast pivots around middle gray, and saturation blends between the pixel and its luminance.
+
+```c
+c = (c - 0.5) * contrast + 0.5;
+
+float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+c = mix(vec3(luma), c, saturation);
+```
+
+The luminance weights are not equal because the eye is most sensitive to green and least sensitive to blue.
+
+<Extra title="Lookup tables">
+
+A more flexible approach is a 3D lookup table, or LUT. The LUT is a small 3D texture indexed by the input $(r, g, b)$, and it stores the output color. Any color transform that maps one color to one color can be baked into it, including ones made in image editors. The GPU interpolates between entries for free.
+
+</Extra>
+
+### Tonemapping
+
+Lighting produces ==HDR== values, meaning high dynamic range, that can exceed `1`, but displays can only show $[0, 1]$. Clamping would blow out bright areas. ==Tonemapping== compresses $[0, \infty)$ into $[0, 1)$. The Reinhard operator is the simplest.
+
+$$
+c' = \frac{c}{c + 1}
+$$
+
+Before this, the color is multiplied by an exposure value. Afterwards, we apply gamma correction by raising to $1 / 2.2$, since displays expect nonlinear values.
+
+This is why the scene color texture uses `RGBA16F`. An 8 bit texture would clamp to `1` and bloom would have nothing bright to work with.
+
+### Screen Space Bloom
+
+==Bloom== makes bright areas glow, like light scattering in a camera lens. The idea is to extract the bright parts of the image, blur them, and add them back on.
+
+The first step is the bright pass. Only pixels above a threshold should glow. A hard cutoff creates visible popping, so we use a soft threshold with a ==knee== that fades in pixels near the cutoff.
+
+```c
+vec3 soft_threshold(vec3 c) {
+    float brightness = max(c.r, max(c.g, c.b));
+    float soft = clamp(brightness - threshold + knee, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 1e-4);
+    float keep = max(soft, brightness - threshold) / max(brightness, 1e-4);
+    return c * keep;
+}
+```
+
+Next is the blur. A big glow needs a big blur, but a Gaussian with a wide radius is expensive. A separable kernel helps, but the cost still grows with the radius. Instead, we shrink the image into a chain of mips, where each level is half the size of the last. Blurring a small image with a small kernel covers a large area of the original.
+
+Then we walk back up the chain. Each upsample uses a 3x3 tent filter and is added onto the next larger level.
+
+$$
+\frac{1}{16}
+\begin{bmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{bmatrix}
+$$
+
+The first levels contribute a tight glow and the last levels contribute a wide, soft one. The sum looks like a natural falloff.
+
+The downsample uses 13 taps in overlapping boxes. Plain 2x2 averaging flickers when a small bright object moves, because it can fall between texel centers. The overlap spreads each bright pixel across several samples.
+
+Last is the composite. The blurred result is added to the scene color before tonemapping.
+
+```c
+frag_color = vec4(color.rgb + intensity * texture(bloom, uv).rgb, color.a);
+```
+
+It has to happen before tonemapping so that bright values still exceed `1`. Bloom also reads the raw scene color, so that outlines do not dim the glow.
+
+<Extra title="Emissive surfaces">
+
+Bloom only works on pixels brighter than the threshold. Lit surfaces rarely get there, so emissive surfaces like windows are given a color above `1` on purpose. This is why HDR matters.
+
+</Extra>
+
+**References**:
+- [CSCI 1230 Final Project Features](https://cs1230.graphics/projects/final/final-features/#depth-buffers)
+- [CSCI 1230 Lab 11](https://cs1230.graphics/labs/lab11/)
+- [LearnOpenGL Bloom](https://learnopengl.com/Advanced-Lighting/Bloom)
 
 ## Appendix
 
