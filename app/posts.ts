@@ -1,4 +1,3 @@
-import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 
@@ -16,16 +15,16 @@ type Post = {
   content: string;
 };
 
-function getMDXData(dir: string): Post[] {
-  const fileNames = fs
-    .readdirSync(dir)
-    .filter(
-      (file) => path.extname(file) === ".mdx" || path.extname(file) === ".md",
-    );
+// Importing through Turbopack puts the files in the module graph,
+// so editing a post triggers Fast Refresh in dev.
+const files = import.meta.glob("./markdown/*.{md,mdx}", {
+  query: "?raw",
+  eager: true,
+}) as Record<string, { default: string }>;
 
-  const fileData = fileNames.map((fileName) => {
-    const filePath = path.join(dir, fileName);
-    const { data, content } = matter(fs.readFileSync(filePath, "utf-8"));
+function getMDXData(): Post[] {
+  const fileData = Object.entries(files).map(([fileName, mod]) => {
+    const { data, content } = matter(mod.default);
     const frontmatter = data as Frontmatter;
     const slug = path.basename(fileName, path.extname(fileName));
 
@@ -60,5 +59,5 @@ function getMDXData(dir: string): Post[] {
 }
 
 export function getPosts(): Post[] {
-  return getMDXData(path.join(process.cwd(), "app", "markdown"));
+  return getMDXData();
 }
