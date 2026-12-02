@@ -111,10 +111,16 @@ function viewOf(shape: Shape, back: boolean): Cam {
 
 const LIGHT: V3 = norm([0.35, 0.8, 0.55]);
 
+// Round SVG coordinates so server and client render identical attributes.
+// Without this, tiny float differences cause hydration mismatches.
+function px(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 function project(cam: Cam, p: V3): [number, number] {
   return [
-    CX + cam.scale * dot(p, cam.right),
-    CY - cam.scale * dot(p, cam.up),
+    px(CX + cam.scale * dot(p, cam.right)),
+    px(CY - cam.scale * dot(p, cam.up)),
   ];
 }
 
@@ -534,7 +540,7 @@ const AY = OY + SQ + 8;
 const TICKS = [0, 0.5, 1];
 
 function toSq(u: number, v: number): [number, number] {
-  return [OX + u * SQ, OY + (1 - v) * SQ];
+  return [px(OX + u * SQ), px(OY + (1 - v) * SQ)];
 }
 
 /* ---------- component ---------- */

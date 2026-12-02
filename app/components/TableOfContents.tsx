@@ -14,6 +14,9 @@ type TocSection = {
   children: TocHeading[];
 };
 
+// Collapse secondary headings by default when the TOC has more entries than this
+const LONG_TOC_THRESHOLD = 20;
+
 function groupHeadings(headings: TocHeading[]): TocSection[] {
   const sections: TocSection[] = [];
   let current: TocSection | null = null;
@@ -32,8 +35,10 @@ function groupHeadings(headings: TocHeading[]): TocSection[] {
 
 export function TableOfContents({ headings, variant = "sidebar" }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(groupHeadings(headings).filter((s) => s.children.length > 0).map((s) => s.heading.id))
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() =>
+    headings.length > LONG_TOC_THRESHOLD
+      ? new Set()
+      : new Set(groupHeadings(headings).filter((s) => s.children.length > 0).map((s) => s.heading.id))
   );
 
   const toggleExpanded = (id: string) => {
