@@ -1,8 +1,8 @@
 ---
 title: "Operating Systems Notes"
-summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation System Calls • Virtual Memory"
+summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation System Calls • Virtual Memory • Persistent Storage"
 publishedAt: 2026-09-16
-updatedAt: 2026-11-18
+updatedAt: 2026-12-02
 tags:
 - notes
 todo: add notes about ARM64 instructions, SPSR layout (https://csci1670.github.io/notes/l06/)
@@ -474,7 +474,9 @@ Each pagetable entry contains the physical address of the next pagetable or the 
 
 The kernel must be able to decide which physical pages can be allocated to processes. This pool of physical pages is called the ==kalloc region pool==.
 
-A ==physical page allocator== will always allocate pages from the kalloc region pool at the granularity of a page. The `kalloc()` function finds the next available physical page and reserves it for use.
+A ==physical page allocator== will always allocate pages from the kalloc region pool at the granularity of a page.[^palloc] The `kalloc()` function finds the next available physical page and reserves it for use.
+
+The allocator also needs to remember which pages are free, which is commonly done through a bitmap, a free list, or a budy allocator. 
 
 ```c
 void* kalloc(void) {
@@ -492,7 +494,9 @@ void* kalloc(void) {
 }
 ```
 
-This physical page allocator may suffer from external fragmentation. In Linux, the buddy allocator divides physical memory into blocks of powers of 2, so that each block has a "buddy." When memory is freed, it is checked whether they could be merged with their buddy.
+[^palloc]: Because all allocations are page-sized, a page allocator is generally much simpler than a general-purpose allocator like `malloc`. 
+
+There are some cases where the page allocator needs to allocate contiguous physical pages, such as for DMA buffers and slabs. To deal with external fragmentation, the ==buddy allocator== in Linux divides physical memory into blocks of powers of 2, so that each block has a "buddy." When memory is freed, it is checked whether they could be merged with their buddy.
 
 **References**:
 - [The Buddy Allocator Algorithm Visualization](https://cuuduongthancong.com/~galles/visualization/BuddyAllocator.html)
@@ -501,7 +505,9 @@ This physical page allocator may suffer from external fragmentation. In Linux, t
 
 The ==translation lookaside buffer== (TLB) is a cache of the pagetable. The TLB needs to be flushed on (1) pagetable switch, (2) enabling the MMU, and (3) interacting with the GPU (because the GPU does not understand VAs).
 
-When we make a syscall, we want to continue using the process pagetable (instead of the kernel pagetable) in order to avoid flushing the TLB. To do this, we need to map the entire physical address to the process's pagetable so that the kernel can access its code, data, and stack region when it is runnning with the process's pagetable.
+When we make a syscall, we want to continue using the process pagetable (instead of the kernel pagetable[^kpt]) in order to avoid flushing the TLB. To do this, we need to map the entire physical address to the process's pagetable so that the kernel can access its code, data, and stack region when it is runnning with the process's pagetable.
+
+[^kpt]: The kernel pagetable is only used in a few scenarios, like before the first process runs and when a process exits.
 
 ![TLB and kalloc memory diagram](/csci-1670/tlb-and-kalloc-memory-diagram.png)
 
@@ -520,6 +526,16 @@ You might be thinking that mapping the entire physical address will make the pag
 A DMA engine is a piece of hardware that can directly copy from one physical address to another physical address.
 
 ![DMA](/csci-1670/dma.png)
+
+### CPU Caches
+
+On most CPUs, there is an L1 cache for instructions and another L1 cache for data. There may also be larger L2 or L3 caches, which may either be per-core or be shared by multiple cores. 
+
+The caches hold memory in ==cache lines== of some number of bytes. The caches keep track of which lines are dirty, or hold lines that are written by the CPU but not flushed to memory. 
+
+The hardware keeps the cores' data caches coherent with each other. However, it may be the job of the OS to make sure that the caches are also coherent with the GPU.
+- The point of coherency (PoC) refers to the point where every observer of memory sees the same data. This may be at some cache level or only RAM itself.
+- The point of unification (PoU) refers to the point where a core's instructions, data, and page table walks see the same copy of data.
 
 ## Persistent Storage
 
@@ -551,6 +567,106 @@ An inode typically contains metadata and a diskmap describing where the data blo
 A diskmap is composed of direct pointers, indirect pointers, and double indirect pointers.
 
 ![Diskmap](/csci-1670/diskmap.png)
+
+### Directories and File Paths
+
+A directory is a file whose data blocks maps names to inode numbers. Each process has its own ==working directory==, which is stored in the process's descriptor. Kernels typically store the working directory as a reference to the directory's inode. 
+
+To change its working directory a process makes the `chdir` system call. When you type `cd ..` into a shell, the shell calls `chdir("..")`.
+
+<Extra title="Why is `cd` built into the shell?">
+
+Most shell commands, like `ls` or `cat`, are run as separate child processes. But `cd` can't work this way because a child process running `chdir` will only change its own working directory, while the shell's working directory will stay the same. Thus, `cd` must be a builtin command in the shell.
+
+</Extra>
+
+A file path can either be absolute (e.g. `/a/b/c`) or relative to the working directory (e.g. `b/c`).
+
+To turn a path into an inode, the kernel will:
+1. Pick a starting directory
+2. Look up the next name of the path in the current directory
+    To do so, the kernel needs to use the directory's inode to find the directory's data blocks, search the directory entries for the inode number corresponding to the name.
+3. Use the inode number to search up the inode from the inode table.
+4. Repeat.
+
+### The Virtual File System
+
+Each file system needs to implement system calls such as `open`, `read`, `write`, `mkdir`, and `chdir`.
+
+A computer could have several file systems at once. For example, a laptop's hard disk might hold an ext2 file system, while the USB drive plugged into the computer can hold a FAT32 file system. We would not want system call handlers to contain a `switch` statement for every kind of file system.
+
+The solution to this is to add another layer of indirection. The ==virtual file system== (VFS) layer sites between the system call handlers and the file systems. Each file system provides a table of file system operations, and the VFS calls them through the right table. 
+
+![VFS](/csci-1670/vfs.png)
+
+<Extra title="`fs_ops` struct">
+
+```c
+// The interface that a file system implements
+struct fs_ops {
+  const char* name;  // "basicfs", "fat32"
+  int (*mount)(struct mount* m);
+  int (*lookup)(struct vnode* dir, const char* name, uint32* ino);
+  int64 (*read)(struct vnode* v, uint32 off, void* buf, uint32 n);
+  int64 (*write)(struct vnode* v, uint32 off, const void* buf, uint32 n);
+  int (*create)(struct vnode* dir, const char* name, enum vtype type, uint32* ino);
+  int (*unlink)(struct vnode* dir, const char* name, struct vnode* v);
+  // ... and unmount, read_vnode, release, truncate, readdir, and stat
+};
+```
+
+</Extra>
+
+The VFS also needs to keep track of the files and directories that the kernel is using, but each file system may represent its metadata differently. Thus, the VFS has is own representation of a file, which is called the ==vnode== ("virtual inode"). 
+
+<Extra title="`vnode` struct">
+
+The struct is quite similar to an inode. The private area at the end belongs to the file system; each file system decides what to keep there.
+
+```c
+// The VFS's in-memory object for a file or directory
+struct vnode {
+  struct mount* mnt;  // the file system it is on
+  uint32 ino;         // its number there
+  uint32 refs;        // how many references the kernel holds
+  enum vtype type;    // V_FILE or V_DIR
+  uint32 nlink;       // its link count
+  uint32 size;        // in bytes
+  struct mount* mounted_here;  // the file system mounted on this directory, or nullptr
+  uint64 private[VNODE_PRIVATE_SIZE / sizeof(uint64)];  // the file system's own (72 bytes)
+};
+```
+
+</Extra>
+
+### Mounting
+
+On Windows, each file system gets a **drive letter**, and each path starts with the letter. `C:\` is usually the main hard drive, while a USB might take the next free drive letter, like `D:\`. The drives are independent trees. 
+
+On Unix, there is one root directory, `/`. The root directory belongs to the **root file system**, which is usually the file system on the computer's main disk. To use another file system, we **mount** it on a directory of an existing tree, which is called its **mount point**. The mount point becomes the root directory of the mounted file system.  
+
+To make all of this work, the kernel keeps a **mount table** which records which file systems are mounted where. When the kernel traverses a path, it checks at every directory whether the mount table has a file system mounted there. If so, the traversal continues in the mounted file system's root directory.
+
+### Crash Recovery
+
+In some file system operations, we need to perform multiple disk operations. In order to ensure that these operations are atomic and do not leave the file system in an inconsistent state, we need crash recovery. 
+
+One option is to repair the file system after a crash. For example, `fsck` ("file system check") is a program that will scan all of the file system's metadata and check that it is consistent. However, this approach is slow, and the checker cannot always fix things. 
+
+A better solution is to perform ==journaling==. Before the file system does anything, it writes down what it is about to do in a journal or log on the disk. The process is as follows:
+
+1. The file system writes log entries that describe every change the operation will make.
+2. Once all entries are on the disk, the file system writes a **commit record** to the log.
+3. The file system then changes the actual file system.
+4. Once all changes have been made, the file system empties the log again. 
+
+![Journaling](/csci-1670/journaling.png)
+
+If the crash happens before the commit record is written, we ignore the entries. If it is after the commit but before the changes were fully installed, we replay the log. If it is after the log was emptied, then there is nothing to do. Importantly, writing the commit record needs to be an atomic operation, and log entries must be idempotent.
+
+### Unix Permissions
+
+Normally, a program runs with the permissions of the user who launched it. If a program has the `setuid` bit set, then it runs with the permissions of the file's owner instead. A classic example is `passwd`, which will write to a password file which is not writable by a normal user but is writable by root. 
 
 ## Appendix
 
