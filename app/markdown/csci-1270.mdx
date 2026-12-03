@@ -2,7 +2,7 @@
 title: "Databases Notes"
 summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions • Crash Recovery • Vector Databases"
 publishedAt: "2026-09-13"
-updatedAt: "2026-11-29"
+updatedAt: "2026-12-03"
 tags:
   - "notes"
 ---
@@ -678,6 +678,14 @@ WAL is efficient because it is small and written sequentially. If a transaction 
 
 Each transaction writes a `<BEGIN>` record. Each update record has the transaction id, object id, before value (for undo), and after value (for redo). When the transaction finishes, it writes a `<COMMIT>` record and flushes the log before telling the application.
 
+The before value is `oldval` and the after value is `newval`. Inserts and deletes use a placeholder `0` for the missing value.
+
+| Action | `oldval`      | `newval`       | Redo does              | Undo does                |
+|--------|---------------|----------------|------------------------|--------------------------|
+| INSERT | `0`           | inserted value | insert key with newval | delete key               |
+| UPDATE | value before  | value after    | set key to newval      | set key to oldval        |
+| DELETE | deleted value | `0`            | delete key             | reinsert key with oldval |
+
 Flushing the log on every commit would become a bottleneck. ==Group commit== batches multiple log flushes together. ==Flush trigger== forces the log buffer to be flushed when it is full or after a timeout, such as 5 ms.
 
 ### Checkpoints
@@ -693,12 +701,27 @@ A blocking checkpoint:
 
 Checkpointing too often hurts runtime performance. Checkpointing too rarely makes checkpoints large and recovery slow.
 
+### Simple Recovery
+
+With a blocking checkpoint, the `<CHECKPOINT>` record lists the transactions that were active when it was taken. After a crash, the DBMS recovers in three steps.
+1. Seek back to the last checkpoint.
+2. Redo every action from the checkpoint to the end of the log, tracking which transactions commit. This reconstructs the state at the time of the crash.
+3. Undo every transaction that did not commit, walking backward through its records. This may go past the checkpoint if the transaction started before it. Each undo is written to the log, followed by a commit record that marks the transaction as done.
+
+In the example below, T1 committed before the checkpoint, so its changes are already on disk. T3 committed after the checkpoint, so it is redone. T2 never committed, so it is redone and then undone.
+
+![Undo and redo recovery](/csci-1270/undo-redo-recovery.png)
+
+This works but has two problems. Blocking checkpoints pause every query. Recovery also cannot tell which pages were already flushed, so it redoes everything after the checkpoint. ARIES fixes these issues.
+
 ### ARIES
 
 ==ARIES== (Algorithm for Recovery and Isolation Exploiting Semantics) was developed at IBM in the early 1990s. It has three main ideas:
 - Write-ahead logging with a steal and no-force buffer pool policy
 - Repeating history during redo, which restores the exact state before the crash
 - Logging changes during undo, so that undo actions are not repeated if there are repeated failures
+
+#### Log Sequence Numbers
 
 Every log record has a unique ==log sequence number== (LSN), which gives a logical timeline for the database. Components track different LSNs:
 
@@ -711,9 +734,9 @@ Every log record has a unique ==log sequence number== (LSN), which gives a logic
 
 The WAL property in terms of LSNs is that a page $x$ can only be written to disk if the `pageLSN` is less than or equal to the flushedLSN. The `pageLSN` is updated every time a transaction modifies the page, and the `flushedLSN` is updated every time the WAL buffer is written to disk.
 
-When a transaction commits, the DBMS writes a `COMMIT` record and flushes the log up to that record. These are sequential, synchronous writes, which ensures durability. After the commit succeeds, it writes a `TXN-END` record, which does not need to be flushed immediately. It means no more records for that transaction will appear.
+#### Commit and Abort
 
-### Transaction Abort
+When a transaction commits, the DBMS writes a `COMMIT` record and flushes the log up to that record. These are sequential, synchronous writes, which ensures durability. After the commit succeeds, it writes a `TXN-END` record, which does not need to be flushed immediately. It means no more records for that transaction will appear.
 
 Aborting is a special case of undo applied to one transaction. For efficiency, each log record also stores a `prevLSN`, the previous LSN of the same transaction, which forms a linked list for each transaction.
 
@@ -726,15 +749,24 @@ The abort algorithm is:
 
 CLRs never need to be undone.
 
-### Recovery Phases
+#### Fuzzy Checkpoints
+
+ARIES uses ==fuzzy checkpoints==, which let transactions keep running while the checkpoint is taken. Dirty pages are not flushed as part of the checkpoint. Instead, the checkpoint records enough state to know where recovery should start.
+
+A fuzzy checkpoint writes two records. `CHECKPOINT-BEGIN` marks the start. `CHECKPOINT-END` contains two tables.
+- The ==active transaction table== (ATT) has one entry per running transaction, with its id, status, and `lastLSN`. The status is running, committing, or candidate for undo.
+- The ==dirty page table== (DPT) has one entry per dirty page in the buffer pool, with its `recLSN`. The `recLSN` is the LSN of the first record that made the page dirty.
+
+Once `CHECKPOINT-END` is flushed, the `MasterRecord` is updated to point to `CHECKPOINT-BEGIN`.
+
+#### Recovery Phases
 
 After a crash, ARIES recovers in three phases.
-1. ==Analysis==. Scan the log forward from the last checkpoint (found by the MasterRecord). Note which transactions are active.
-2. ==Redo==. Repeat all actions from the checkpoint, tracking which transactions are active. This reconstructs the state at the time of the crash.
-3. ==Undo==. Reverse the actions of transactions that did not commit before the crash.
-4. Write a commit record for each undone transaction to mark it as done.
+1. ==Analysis==. Read the ATT and DPT from the last checkpoint, then scan the log forward from `CHECKPOINT-BEGIN`. Add a transaction to the ATT when it first appears, mark it committing on `COMMIT`, and remove it on `TXN-END`. Add a page to the DPT on the first update to it, with that record's LSN as its `recLSN`. At the end, the ATT holds the transactions active at the crash, and the DPT holds the pages that may be dirty.
+2. ==Redo==. Start from the smallest `recLSN` in the DPT and scan forward, reapplying every update and CLR. Skip a record if its page is not in the DPT, if its LSN is less than the page's `recLSN`, or if the `pageLSN` on disk is already at least its LSN. In each case the change is already on disk. After redoing a record, set the `pageLSN` to its LSN. At the end, write a `TXN-END` for each committing transaction and remove it from the ATT.
+3. ==Undo==. Undo every transaction left in the ATT, processing their records in reverse LSN order. Use `lastLSN` to find each transaction's latest record, then follow `prevLSN`, or `undoNext` for a CLR. Write a CLR for each undone update. When a transaction reaches its first record, write its `TXN-END`.
 
-If the DBMS crashes during recovery, we just run recovery again. Analysis does not change anything. Redo is idempotent and creates no new log records. Undo is safe because CLRs are never undone, which ensures forward progress.
+If the DBMS crashes during recovery, we just run recovery again. Analysis does not change anything. Redo is idempotent because of the `pageLSN` check and creates no new log records. Undo is safe because CLRs are never undone, which ensures forward progress.
 
 ## Vector Databases
 
