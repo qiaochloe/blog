@@ -318,7 +318,11 @@ Some strengths of netmaps over other frameworks are that (1) it does not depend 
 Besides netmap, there are several other approaches to reducing packet-processing overhead:
 - ==Vectored I/O== batches reads/writes across multiple buffers in a single syscall:
 
-![Vectored I/O](/csci-1675/vectored-io.png)
+    ![Vectored I/O](/csci-1675/vectored-io.png)
+
+    By reducing the number of syscalls, we achieve better performance relative to a naive send-recv implementation. 
+
+    ![Vectored I/O batching syscalls](/csci-1675/vectored-io-batching.png)
 
 - Userspace networking libraries like ==DPDK== allow running the full networking stack in userspace. This requires custom device drivers, and moves work from the OS into the application (as opposed to RDMA, which moves TCP onto the NIC).
 

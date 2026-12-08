@@ -1,8 +1,8 @@
 ---
 title: "Operating Systems Notes"
-summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation System Calls • Virtual Memory • Persistent Storage"
+summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation System Calls • Virtual Memory • Persistent Storage • Miscellaneous"
 publishedAt: 2026-09-16
-updatedAt: 2026-12-02
+updatedAt: 2026-12-07
 tags:
 - notes
 todo: add notes about ARM64 instructions, SPSR layout (https://csci1670.github.io/notes/l06/)
@@ -667,6 +667,24 @@ If the crash happens before the commit record is written, we ignore the entries.
 ### Unix Permissions
 
 Normally, a program runs with the permissions of the user who launched it. If a program has the `setuid` bit set, then it runs with the permissions of the file's owner instead. A classic example is `passwd`, which will write to a password file which is not writable by a normal user but is writable by root. 
+
+## Miscellaneous
+
+### Multicore 
+
+To implement multicore, we need synchronization between cores:
+- [One big lock](https://en.wikipedia.org/wiki/Giant_lock)
+- Fine-grained kernel locks. Often need >1 lock for an operation, so there are deadlock and scalability concerns. 
+- Read-copy-update (RCU)
+- Decoupled OS data structures between cores
+
+### Virtualiztion
+
+In emulation, there is an emulator process that translates instructions from the guest OS to the host OS. It can be used for any OS and any hardware.
+
+![Emulation](/csci-1670/emulation.png)
+
+In trap-and-emulate, the host OS allows guest OSes to run non-sensitive instructions directly on the CPU. When the guest OS calls a sensitive instruction, it causes an exception and a ==hypervisor== (or virtual machine monitor [VMM]) emulates it. Note that trap-and-emulate only works if the guest OS uses the same architecture as the host machine.
 
 ## Appendix
 
