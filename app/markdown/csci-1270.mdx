@@ -1,8 +1,8 @@
 ---
 title: "Databases Notes"
-summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions • Crash Recovery • Vector Databases"
+summary: "Storage Manager • Buffer Pool Manager • Access Methods • Operator Execution • Query Planning • Query Optimization • Concurrency Control • Transactions • Crash Recovery • Vector Databases • Data Warehousing • Distributed Databases • NoSQL"
 publishedAt: "2026-09-13"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-07"
 tags:
   - "notes"
 ---
@@ -822,3 +822,370 @@ To embed for retrieval:
 3. Use the same embedding model for indexing and querying.
 4. Store the vector with its raw text chunk and metadata such as title, timestamp, and source.
 5. Embed the full user query, optionally with a context prompt.
+
+## Data Warehousing
+
+### OLTP vs. OLAP
+
+Everything so far has assumed ==online transaction processing== (OLTP), which records current events. ==Online analytical processing== (OLAP) runs long, read-only queries over a lot of data to find patterns and trends.
+
+|               | OLTP                                   | OLAP                                       |
+|---------------|----------------------------------------|--------------------------------------------|
+| Purpose       | Record current activity                | Analyze past activity                      |
+| Queries       | Short read/write transactions          | Long-running, read-only queries            |
+| Workload      | Small footprint, repetitive operations | Complex joins, large aggregates, ad-hoc    |
+| Data source   | Real-time data from a single source    | Historical data from multiple sources      |
+| Data model    | Normalized relational tables           | Star or snowflake schemas                  |
+| Data size     | Gigabytes                              | Terabytes to petabytes                     |
+| Response time | Milliseconds                           | Seconds to minutes                         |
+
+### Data Storage
+
+We usually run OLAP on a separate ==data warehouse== designed for OLAP so that it does not affect the critical path of OLTP. The warehouse is periodically loaded with new data through ==extract-transform-load== (ETL). We extract useful business data from the OLTP databases, transform it by cleaning it, and load it into the warehouse.
+
+A **data mart** is a subset of a data warehouse that focuses on one line of business, department, or subject area.
+
+A ==data lake== stores large amounts of structured, semi-structured, and unstructured data without defining a schema or converting it into a proprietary format. Data lakes use ==extract-load-transform== (ELT) instead of ETL. We load raw data first and transform it later, which is useful when we want to analyze raw data without spending time on transformations upfront.
+
+### Star and Snowflake Schemas
+
+Warehouses usually have one **fact table** and many **dimension tables**. The fact table records each event. It has two kinds of attributes:
+- **Dimension attributes** are foreign keys into dimension tables, such as product, time, location, and customer
+- **Measure attributes** are the numbers we aggregate, such as price and quantity
+
+In a ==star schema==, every dimension table points directly from the fact table. In a ==snowflake schema==, dimension tables are normalized further into sub-dimension tables.
+
+The two schemas trade off storage for query speed:
+1. Normalization. Snowflake schemas take up less space. Star schemas duplicate data, so they can have integrity and consistency violations.
+2. Query efficiency. Snowflake schemas need more joins to answer a query, so queries on star schemas are usually faster.
+
+### Column-Oriented Storage
+
+So far we have used a ==row store==, which stores all attributes of a tuple contiguously in a page. Data warehouses prefer a ==column store==, which stores the values of a single attribute for all tuples in a page.
+
+Column stores are good for OLAP because:
+- Queries read only the columns they need, rather than every attribute of every tuple
+- Values in a column have the same type and are often similar, so they compress much better
+- Execution can be vectorized and CPU-efficient
+- Aggregates over one column are fast
+
+However, writes are expensive, since inserting one tuple touches a page per column. Reconstructing full tuples is also costly. This is why OLTP systems stay with row stores.
+
+**References**:
+- [C-Store: A Column-oriented DBMS](https://www.vldb.org/archives/website/2005/program/paper/thu/p553-stonebraker.pdf)
+
+## Distributed Databases
+
+A distributed DBMS uses the building blocks of a single-node DBMS to support transactions and query execution across many nodes.
+
+There are two kinds of multi-node DBMSs:
+- In a ==parallel DBMS==, nodes are physically close and connected by a high-speed LAN. Communication is assumed to be fast and reliable.
+- In a ==distributed DBMS==, nodes can be far apart and connected by a public network. Communication cost and failures cannot be ignored.
+
+### System Architectures
+
+Architectures differ in which resources the CPUs share.
+
+![System architectures](/csci-1270/shared-architectures.png)
+
+- **Shared everything** is a single node with its own CPU, memory, and disk. It can only scale vertically by buying a bigger machine.
+- **Shared memory** has CPUs that access a common memory and disk over a network
+- **Shared disk** has CPUs with private memory that access a single logical disk[^logical-disk] over a network
+- **Shared nothing** has nodes with their own CPU, memory, and disk that only communicate over the network
+
+[^logical-disk]: e.g. A network-attached storage (NAS) or a storage area network (SAN)
+
+Shared disk and shared nothing are the most popular for DBMSs, since both scale horizontally by adding more machines.
+
+- Shared disk lets us scale the execution layer independently of the storage layer. When the application asks a node for a tuple, the node fetches the page from shared storage. However, nodes contend for the same storage, which adds locking overhead.
+
+- Shared nothing is the traditional DBMS architecture. It has better performance and efficiency, but it is harder to scale capacity and harder to keep data consistent, since any coordination between nodes happens in software.
+
+### Partitioning
+
+Partitioning splits data across multiple nodes. The DBMS runs query fragments on each partition and combines the results into a single answer.
+
+There are two ways to partition:
+- **Physical partitioning** gives each node its own slice of the data on its own disk. This is typical for shared nothing.
+- **Logical partitioning** keeps all data in shared storage, but assigns each node responsibility for a subset of keys. This is typical for shared disk.
+
+**Question**: Why bother with logical partitioning if every node can read every page anyway?
+
+Compared to sending requests round robin or to the least loaded node, logical partitioning sends the same keys to the same node every time. That node's buffer pool keeps those pages hot, so caching becomes very effective.
+
+Ideally a distributed DBMS has **data transparency**. Applications should not need to know where data lives, and any query should return the same result as on a single node. In practice, developers still need to know where data lives to avoid queries that move a lot of data across the network.
+
+There are three main partitioning schemes:
+1. **Naive table partitioning** assigns each whole table to one node. This works if every table fits on one node and queries never join tables on different nodes.
+2. **Vertical partitioning** splits a table's attributes into separate partitions, like a column store. Each partition must keep tuple ids so we can reconstruct the original record.
+3. **Horizontal partitioning** splits a table's tuples into disjoint subsets using a **partitioning key**. We choose a key that splits the data evenly in size and load. The two common schemes are range-based and hash-based partitioning.
+
+The ideal query for horizontal partitioning is a lookup on the partitioning key, such as `SELECT * FROM table WHERE partitionKey = ?`, since it only touches one partition.
+
+### Consistent Hashing
+
+Hash partitioning has a problem. If we assign tuples with `hash(key) % n` and then add a node, almost every key maps to a new partition. Going from `% 4` to `% 5` moves nearly all the data.
+
+==Consistent hashing== fixes this by placing both nodes and keys on a ring from 0 to 1. A key belongs to the first node found clockwise from `hash(key)`. With a replication factor of $n$, it is also stored on the next $n - 1$ nodes.
+
+When we add a node, it only takes over part of the range of its clockwise successor. Every other key stays where it is. This works regardless of the number of objects or servers.
+
+One problem with consistent hashing is load balancing. Nodes land at random positions, so the arcs they own can vary a lot in size, and so can their load.
+
+==Virtual nodes== fix this by hashing each physical server to many positions on the ring. Each server now owns many small, randomly placed intervals. The sum of many random intervals varies much less than a single one, by the law of large numbers, so load evens out.
+
+### Distributed Transactions
+
+A **local transaction** only touches data on one node. A **global transaction** touches data on several nodes. The key question is how do we keep ACID guarantees when one transaction spans multiple nodes.
+
+The work is split between two roles:
+- The **transaction coordinator** (TC) starts the transaction, sends sub-transactions to the right nodes, and decides whether the whole transaction commits or aborts
+- The **local transaction manager** (TM) on each node runs its part of the transaction, commits or aborts it locally, and keeps a log for recovery
+
+Distributed systems also have failures that a single node does not:
+- Lost messages
+- Failed communication links
+- ==Network partitions==, where the network splits into groups of nodes that cannot reach each other
+
+From the outside, a network partition looks the same as a crashed node. If a node stops responding, we cannot tell whether it is dead or just unreachable.
+
+We assume all nodes are well-behaved and run by the same organization. If we tell a node to commit, it commits unless it fails. We also assume a ==fail-stop model==, where a failed node simply stops working instead of sending bad messages. If we cannot trust other nodes, we need a ==Byzantine fault tolerant== protocol, such as a blockchain.
+
+### Two-Phase Commit
+
+A **commit protocol** guarantees atomicity across nodes. A transaction must either commit on every node or abort on every node. The ==two-phase commit== (2PC) is the most widely used one.
+
+The core problem is that the coordinator cannot just tell everyone to commit. A node might be unable to commit, for example because it hit a constraint violation or crashed partway through. So the coordinator first asks every node whether it can commit, and only commits if every node says yes.
+
+When the application asks to commit, 2PC runs in two phases:
+1. **Prepare**. The coordinator sends `PREPARE` to every participant. Each participant checks if it can commit. If so, it flushes its log records for the transaction plus a `<ready T>` record to disk, then replies `READY`. Otherwise it replies `ABORT`.
+2. **Commit or abort**. If every participant replied `READY`, the coordinator writes `<commit T>` to its log and sends `COMMIT`. If any participant replied `ABORT` or timed out, it writes `<abort T>` and sends `ABORT`. Each participant applies the decision, logs it, and replies `OK`.
+
+The application hears success only after the coordinator has decided to commit.
+
+The two most important ideas are:
+1. Once a participant writes `<ready T>`, it gives up its right to abort on its own. It must commit if the coordinator says so, even if it crashes and restarts.
+2. The coordinator writing `<commit T>` or `<abort T>` is the moment the decision is made. Everything after that is just telling the participants.
+
+Here is how the logs look for a successful commit with two participants.
+
+| Step | Coordinator log | Participant logs |
+|------|-----------------|------------------|
+| Participants start their part of the transaction | | `<begin T>` |
+| Participants run updates | | update records |
+| Coordinator sends `PREPARE` | `<prepare T>` | |
+| Participants vote | | `<ready T>` |
+| Coordinator decides | `<commit T>` | |
+| Participants apply decision | | `<commit T>` |
+
+#### Participant Failures
+
+When a crashed participant recovers, it looks at the latest log record for $T$ and decides what to do:
+- `<commit T>` means the decision was commit, so it redoes $T$
+- `<abort T>` means the decision was abort, so it undoes $T$
+- `<ready T>` means it voted yes but does not know the outcome. It cannot decide on its own, since it promised to follow the coordinator. It asks the coordinator, then redoes or undoes $T$.
+- No control records for $T$ means it crashed before voting. The coordinator cannot have committed without its vote, so the coordinator must abort $T$ and the participant undoes $T$.
+
+#### Coordinator Failures
+
+If the coordinator crashes mid-protocol, the participants try to figure out the outcome among themselves:
+- If any participant has `<commit T>` or `<abort T>`, the coordinator already decided, so everyone follows that decision
+- If any participant does not have `<ready T>`, that participant never voted yes. The coordinator cannot have committed, so it is safe to abort.
+- Otherwise every participant has `<ready T>` and nothing after it. Everyone voted yes, but nobody knows whether the coordinator wrote `<commit T>` before it crashed. They must wait for the coordinator to recover.
+
+This last case is the ==blocking problem== of 2PC. Live nodes are stuck waiting on a dead coordinator, and while they wait, they still hold the locks for $T$.
+
+### Avoiding Blocking
+
+There are two ways to avoid blocking:
+1. ==Three-phase commit== (3PC) adds a pre-commit phase so that nodes can always decide without the coordinator. Nobody uses it because it is too expensive.
+2. A ==consensus protocol== has $n$ nodes agree on one decision, even if some nodes fail or the network partitions. It does not block as long as a majority of nodes are alive and can communicate. Paxos and Raft are the popular ones. They solve a more general problem, but can be used for atomic commit.
+
+## NoSQL
+
+==NoSQL== databases give up the relational model and full ACID transactions in exchange for horizontal scaling and higher availability.
+
+NoSQL systems share a few traits:
+- They are non-relational and do not use SQL for database design
+- They store semi-structured as well as structured data, and do not require a schema
+- They are optimized for queries and scaling, usually with looser consistency models instead of ACID transactions
+
+### Scaling Models
+
+Most traditional relational DBMSs scale vertically. We upgrade the hardware with a faster CPU, more memory, or more storage. This is simple, but it is limited by how much we can fit on one machine.
+
+NoSQL databases scale horizontally by adding more machines. This needs sharding and often replication. It gives high availability and scalability, but is limited by the read/write ratio and the cost of communication between machines. See [System Architectures](#system-architectures) for how the machines share resources.
+
+### NoSQL Flavors
+
+There are four main kinds of NoSQL databases:
+
+| Type              | Data model                                    | Examples           |
+|-------------------|-----------------------------------------------|--------------------|
+| Key-value store   | A map from keys to opaque values              | Redis, Riak        |
+| Document database | Nested JSON-like documents                    | MongoDB, CouchDB   |
+| Wide-column store | Rows with flexible sets of column families    | HBase, Cassandra   |
+| Graph database    | Nodes and edges                               | Neo4j, InfiniteGraph |
+
+### Document Databases
+
+A ==document database== stores records as self-contained, JSON-like documents instead of rows in tables. MongoDB is the most popular one. It stores documents as BSON, a binary encoding of JSON, and supports indexes, auto-sharding, and replication.
+
+MongoDB terms map closely onto relational ones:
+
+| MongoDB      | Relational  |
+|--------------|-------------|
+| Database     | Database    |
+| Collection   | Table       |
+| Document     | Tuple       |
+| Field        | Attribute   |
+| `_id` field  | Primary key |
+
+The big difference is that each document in a collection can have a different schema.
+
+A document is an object made of field and value pairs. A value can be an atomic value like a string, number, boolean, or null, another object, or an array. Every document must have an `_id` field that is unique within its collection. If we do not supply one, MongoDB adds it for us.
+
+```js
+{
+  "_id": ObjectId("5f8b3b4f..."),
+  "title": "Exploring the MongoDB Universe",
+  "author": { "name": "John Smith", "email": "john.smith@example.com" },
+  "comments": [
+    { "author": "Alice Johnson", "comment": "Great article!" },
+    { "author": "Bob Brown", "comment": "Can you provide more examples?" }
+  ],
+  "tags": ["MongoDB", "Database", "NoSQL"]
+}
+```
+
+### Modeling Relationships
+
+There are two ways to relate documents:
+1. **Referencing** stores the `_id` of another document, like a foreign key
+2. **Embedding** nests the other document inside this one, like denormalization
+
+```js
+// Referencing
+{ "_id": ObjectId("..."), "title": "The Wonders of MongoDB", "author_id": ObjectId("...") }
+
+// Embedding
+{ "_id": ObjectId("..."), "title": "The Wonders of MongoDB",
+  "author": { "name": "Jane Doe", "email": "jane.doe@example.com" } }
+```
+
+Embedding lets us read a post and its author in one lookup and update them atomically, since writes are atomic per document. Referencing avoids duplicating the author across every post they write.
+
+### Schema-Less Is Not Schema-Free
+
+Documents in the same collection can have different fields, types, and structures. But applications still need to understand the data to write meaningful queries. They learn the structure by inspecting sample documents, or from application code, documentation, or schema registries. Even then, knowing a field exists does not tell us what it means.
+
+So schema-less does not remove schema management. It shifts the responsibility from the database to applications and developers.
+
+MongoDB can optionally enforce rules through ==schema validation==, such as required fields, data types, and value ranges. This collection requires every user to have a string `name` and a non-negative integer `age`.
+
+```js
+db.createCollection("users", {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["name", "age"],
+      properties: {
+        name: { bsonType: "string" },
+        age: { bsonType: "int", minimum: 0 }
+      }
+    }
+  }
+})
+```
+
+### CRUD Operations
+
+MongoDB queries are method calls on a collection. Each takes a filter document, and operators start with `$`.
+
+```js
+// Create
+db.users.insertOne({ name: "sue", age: 26, status: "pending" })
+
+// Read: users over 18, only name and address, at most 5 results
+db.users.find(
+  { age: { $gt: 18 } },        // query criteria
+  { name: 1, address: 1 }      // projection
+).limit(5)                     // cursor modifier
+
+// Update
+db.users.updateMany(
+  { age: { $lt: 18 } },        // update filter
+  { $set: { status: "reject" } } // update action
+)
+
+// Delete
+db.users.deleteMany({ status: "reject" })
+```
+
+### Atomicity
+
+MongoDB guarantees that every write to a single document is atomic. Changes to several fields or embedded objects in one document happen all at once.
+
+`updateMany` touches many documents, so it is not atomic as a whole. Multi-document atomicity needs an explicit transaction. MongoDB supports ACID transactions, but they add overhead.
+
+```js
+const session = db.getMongo().startSession();
+const users = session.getDatabase(db.getName()).users;
+
+try {
+  session.startTransaction();
+  users.updateMany({ age: { $lt: 18 } }, { $set: { status: "reject" } });
+  session.commitTransaction();
+} catch (error) {
+  session.abortTransaction();
+  throw error;
+} finally {
+  session.endSession();
+}
+```
+
+This is one reason to prefer embedding. If data that changes together lives in one document, we get atomicity for free.
+
+### Distributed Architecture
+
+MongoDB is a shared-nothing system with three kinds of components:
+- **Shards** are `mongod` processes that each store part of the data
+- **Routers** are `mongos` processes that receive queries from the application and forward them to the right shards
+- The **config server** stores which shard holds which range of keys
+
+For example, if the config server says shard P2 holds ids 101 to 200, a router sends a query for `id = 101` straight to P2.
+
+### Sharding
+
+Sharding splits a large collection across machines. We pick a ==shard key== for each collection and shard it by hash or by range, as in [horizontal partitioning](#partitioning). When a shard gets too big, MongoDB automatically splits it and rebalances the data.
+
+If a query includes the shard key, the router only sends it to the shards with relevant data. Otherwise it broadcasts the query to every shard.
+
+A good shard key should:
+1. Spread documents and load evenly across the cluster
+2. Match common query patterns
+
+Hash-based keys spread data randomly, while range-based keys keep keys sorted, which helps range queries. A shard key can also be a composite of several fields.
+
+When choosing a shard key, consider:
+- **Frequency**. Sharding on `country` is bad if 70% of users are in one country.
+- **Query load**. Some keys are more popular and get accessed more often.
+- **Query patterns**. Range queries favor range sharding, while point queries work with either.
+- **Cardinality**. A low-cardinality key makes a bad hash key. A high-cardinality key balances well, but if it grows monotonically, such as a timestamp, every new insert lands on the same hot shard under range sharding.
+
+**Question**: A table of locations is hash-sharded on `country_name`, and a few shards hold far more data than the rest. How do we fix this?
+
+A few countries have most of the cities, so the shards that own them fill up. We can switch to a compound key like `{country_name, city_name}`, or to another high-cardinality key, so that rows from one country spread over many shards.
+
+### Replication
+
+MongoDB uses primary-secondary replication, which is [leader-based replication](/ddia#replication).
+
+Writes go to the primary, which records them in its log. Secondaries copy that log and apply the operations to their own data. A write commits once it is applied on the primary and a configurable number of secondaries, such as a majority.
+
+Reads go to the primary by default, but can be sent to secondaries. If the primary does not respond within a timeout, the secondaries elect a new primary.
+
+**References**:
+- [MongoDB CRUD Operations](https://www.mongodb.com/docs/manual/crud/)
+- [MongoDB Sharding](https://www.mongodb.com/docs/v7.0/sharding/)
+- [MongoDB Replication](https://www.mongodb.com/docs/v7.0/replication/)

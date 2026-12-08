@@ -2,7 +2,7 @@
 title: Graphics Notes
 summary: "Raster Graphics • Vector Graphics • Raytracing • Lighting • Spatial Data Structures • Texture Mapping • Antialiasing • Real-Time Graphics • OpenGL • Post-Processing • Projection and Clipping"
 publishedAt: "2026-09-10"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-08"
 tags:
   - "notes"
 ---
@@ -1758,74 +1758,86 @@ Some effects are easier to compute on the finished image than on the geometry. =
 
 ### Post-Processing Pipeline
 
-The scene is first rendered into a ==framebuffer object==, or FBO, instead of the window. An FBO is a set of ==attachments==, such as color buffers, depth buffers, and stencil buffers. 
+The scene is first rendered into a ==framebuffer object==, or FBO, instead of the window. An FBO holds ==attachments== such as color, normals, and depth. Each attachment is a **texture** that can be read later, or a **renderbuffer** that can only be written.
 
-Each attachment is represented by either a **texture** or a **renderbuffer**. A texture can be both read and written to, while a renderbuffer can only be written to.
+Each post pass is a fragment shader that reads the previous result as a texture and writes a new image. To run it on every pixel, we draw one triangle that is bigger than the screen.
 
-Each post pass is a fragment shader that reads the previous result as a texture and writes a new image. To run a shader on every pixel, we draw a single triangle that is bigger than the screen.
+<Extra title="Implementation Details">
 
-```c
-// fullscreen.vert
-out vec2 uv;
+- A pass cannot read and write the same texture. When a pass needs several rounds, such as a blur, we ping-pong between two textures.
+- Each pass costs a fullscreen draw. So an effect only gets its own pass when it needs a different resolution or needs neighbors of an earlier result. Everything else is folded into one final shader.
 
-void main() {
-    vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-    uv = pos;
-    gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
-}
-```
+The pipeline has two stages:
+1. Bloom blurs the bright parts of the scene into two half resolution textures
+2. The final pass reads the scene, depth, normals, and glow, and applies the rest in one shader
 
-A pass cannot read and write the same texture, so we ping-pong between two textures. Each pass reads one and writes the other, and then they swap. The last pass writes to the screen.
+The final shader applies these effects in order:
+1. Bloom adds the glow onto the HDR color
+2. Tonemapping squeezes HDR into the display range
+3. Gamma encodes the values for the monitor
+4. Outlines darken edges, using depth and normals
+5. Color grading sets the mood
 
-The order of passes is as follows:
-1. Outlines
-2. Bloom
-3. Tonemapping and gamma
-4. Color grading
-5. Composite onto the screen
+</Extra>
 
 ### Depth Buffers
 
-Internally, OpenGL maintains a ==depth buffer== with one value per pixel. When a fragment is drawn, it is only kept if its depth is smaller than the stored one, and then the stored depth is updated.
+Internally, OpenGL maintains a ==depth buffer== with one value per pixel. A fragment is only kept if its depth is smaller than the stored one. To read this buffer in post-processing, we attach a depth texture to the FBO.
 
-By default, we can't read this buffer. To use it in post-processing, we attach a depth texture to the FBO. The depth texture is allocated with `DEPTH_COMPONENT24` and sampled with `NEAREST` filtering.
+The stored value is not distance from the camera. After the perspective divide, depth $d \in [0, 1]$ is nonlinear. To recover the view space distance, we map $d$ back to NDC and then undo the projection.
 
-The stored value is not distance from the camera. After the perspective divide, depth in $[0, 1]$ is nonlinear. To undo the projection and get a linear depth value, we need to:
-1. Map the depth values from the range $[0, 1]$ back to the normalized device coordinates (NDC) in the range $[-1, 1]$
-2. Reverse the equation to get the view space distance
+$$
+z_{ndc} = 2d - 1
+\qquad
+z_{view} = \frac{2nf}{f + n - z_{ndc}(f - n)}
+$$
 
-<Extra title="Linear Depth Code">
-
-```c
-float linear_depth(float d) {
-    float z = d * 2.0 - 1.0; // map back to ndc
-    return 2.0 * near * far / (far + near - z * (far - near));
-}
-```
-
-</Extra>
-
-<Extra title="Depth Debug Code">
-
-Raw depth is almost entirely white, since most values bunch up near `1`. A good debug view should use linear depth on a log scale. This keeps detail visible up close even when `far` is large.
-
-Pixels where nothing was drawn onto keep the cleared depth of `1`. Post passes should check for this and skip them, since the background has no surface.
-
-```c
-float depth_debug(float d) {
-    if (d == 1.0) return 1.0; // nothing drawn
-    return log(linear_depth(d) / near) / log(far / near);
-}
-```
-
-</Extra>
+Pixels where nothing was drawn keep the cleared depth of $1$. Post passes should skip them, since the background has no surface.
 
 **References**:
 - [LearnOpenGL: Depth testing](https://learnopengl.com/Advanced-OpenGL/Depth-testing)
 
+### Screen Space Bloom
+
+==Bloom== makes bright areas glow around the light source. The idea is to extract the bright parts of the image, blur them, and add them back on.
+
+![Bloom](/csci-1230/bloom.png)
+
+1. **Bright pass.** Only pixels above a threshold $t$ should glow. We scale each color by how far its brightest channel is above $t$.
+
+$$
+c' = c \cdot \frac{\max(\max(c_r, c_g, c_b) - t,\ 0)}{\max(c_r, c_g, c_b)}
+$$
+
+2. **Blur.** A 2D Gaussian blur is a [separable kernel](#separable-kernels), so we blur horizontally and then vertically. Repeating the blur widens it, since blurring a Gaussian with a Gaussian gives a wider Gaussian. We do this at half resolution to make each step cheaper, and stretch the result back up with linear filtering.
+
+3. **Composite.** We add the blurred result to the scene color before tonemapping.
+
+$$
+c_{out} = c + k \cdot \text{blur}(c')
+$$
+
+**References**:
+- [LearnOpenGL: Bloom](https://learnopengl.com/Advanced-Lighting/Bloom) introduces bloom and the Gaussian blur.
+
+### Tonemapping
+
+Lighting can produce colors brighter than $1$. These are called ==high dynamic range== (HDR) values. A display can only show $[0, 1]$, and clamping turns every bright area into flat white. 
+
+==Tonemapping== instead compresses $[0, \infty)$ into $[0, 1)$ with a smooth curve. A simple choice is the ==Reinhard operator==. We first scale by an exposure $e$, then apply the curve, then apply gamma correction because displays expect nonlinear values.
+
+$$
+c' = \left(\frac{ec}{ec + 1}\right)^{1/2.2}
+$$
+
+Earlier passes need to keep values above $1$.
+
+**References**:
+- [LearnOpenGL: HDR](https://learnopengl.com/Advanced-Lighting/HDR)
+
 ### Stylized Filters
 
-For stylized filters, we will implement outlines, which draw lines where the image has an edge. To do edge detection, we perform a convolution called the ==Sobel operator==. It uses two kernels, one for horizontal changes and one for vertical changes.
+For stylized filters, we implement outlines, which draw lines where the image has an edge. To detect edges, we convolve with the ==Sobel operator==. It uses one kernel for horizontal changes and one for vertical changes.
 
 $$
 K_x = \begin{bmatrix} -1 & 0 & +1 \\ -2 & 0 & +2 \\ -1 & 0 & +1 \end{bmatrix}
@@ -1833,141 +1845,41 @@ K_x = \begin{bmatrix} -1 & 0 & +1 \\ -2 & 0 & +2 \\ -1 & 0 & +1 \end{bmatrix}
 K_y = \begin{bmatrix} -1 & -2 & -1 \\ 0 & 0 & 0 \\ +1 & +2 & +1 \end{bmatrix}
 $$
 
-Convolving with each gives the gradient $(g_x, g_y)$. The edge strength is its magnitude $\sqrt{g_x^2 + g_y^2}$. It is large when neighboring values differ sharply.
+Convolving with each gives the gradient $(g_x, g_y)$. The edge strength is its magnitude $\sqrt{g_x^2 + g_y^2}$, which is large when neighboring values differ sharply.
 
-<Extra title="Outline Implementation Details">
-
-We run Sobel on the geometry of the image, instead of the color image.
+We run Sobel on geometry instead of color.
 - Depth finds silhouettes, where one object is in front of another
 - Normals find creases, where the surface bends but the depth is continuous
 
-An outline is drawn if either one is above its threshold.
-
-However, depth edges have a problem. Depth gradients grow with distance, so a fixed threshold would draw thick lines on far surfaces and miss near ones. Dividing each sample by the center pixel's depth makes the threshold relative.
-
-```c
-float d = linear_depth(at) / center_depth;
-depth_gx += KX[i] * d;
-depth_gy += KY[i] * d;
-
-vec3 n = texture(scene_normal, at).xyz;
-normal_gx += KX[i] * n;
-normal_gy += KY[i] * n;
-```
-
-The offset between samples is a multiple of the texel size, so scaling it controls line thickness. Rather than a hard cutoff, `smoothstep` around the threshold softens the line.
-
-```c
-float edge(float gradient, float threshold) {
-    return smoothstep(threshold * 0.8, threshold * 1.2, gradient);
-}
-```
-
-Finally, we mix toward a darker version of the surface color instead of black. This looks softer and more hand drawn.
-
-```c
-frag_color = vec4(mix(color.rgb, color.rgb * darken, e), e);
-```
-
-The edge mask is stored in alpha, which lets a debug view display it later.
-
-</Extra>
+A line is drawn if either one is above its threshold.
 
 **References**:
 - [Wikipedia: Sobel operator](https://en.wikipedia.org/wiki/Sobel_operator) describes the Sobel operator for edge detection. While the article applied Sobel to image intensity, we apply it to geometry (linear depth and view-space normals) instead.
 - [Outline Shader](https://roystan.net/articles/outline-shader/) describes how to do edge detection on depth and normals. We use Sobel instead of Roberts cross operator.
 
-### Screen Space Bloom
-
-==Bloom== makes bright areas glow or bleed around the light source. The idea is to extract the bright parts of the image, blur them, and add them back on.
-
-![Bloom](/csci-1230/bloom.png)
-
-The first step is the bright pass. Only pixels above a threshold should glow. 
-
-<Extra title="Bloom Threshold with Soft Knee">
-
-A hard threshold cutoff will create visible popping. We can instead use a soft threshold with a ==knee== that fades in pixels near the cutoff.
-
-```c
-vec3 soft_threshold(vec3 c) {
-    float brightness = max(c.r, max(c.g, c.b));
-    float soft = clamp(brightness - threshold + knee, 0.0, 2.0 * knee);
-    soft = soft * soft / (4.0 * knee + 1e-4);
-    float keep = max(soft, brightness - threshold) / max(brightness, 1e-4);
-    return c * keep;
-}
-```
-
-</Extra>
-
-Next is the blur. A large glow needs a large blur, but a Gaussian with a wide radius is expensive. Instead, we can shrink the image into a chain of mips. Blurring a small image with a small kernel covers a large area of the original.
-
-Then we walk back up the chain. Each upsample uses a 3x3 tent filter and is added onto the next larger level. The first levels contribute a tight glow and the last levels contribute a wide, soft one.
-
-$$
-\frac{1}{16}
-\begin{bmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{bmatrix}
-$$
-
-Last is the composite. The blurred result is added to the scene color before tonemapping.
-
-```c
-frag_color = vec4(color.rgb + intensity * texture(bloom, uv).rgb, color.a);
-```
-**References**:
-- [LearnOpenGL: Bloom](https://learnopengl.com/Advanced-Lighting/Bloom) introduces bloom.
-- [LearnOpenGL: Physically Based Bloom](https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom) describes how to avoid bloom issues using MIP.
-
-### Tonemapping
-
-Lighting can produce colors brighter than `1`. These are called ==high dynamic range== (HDR) values. A display can only show values in $[0, 1]$, so we have to convert HDR values before showing them. Clamping to `1` is a bad option, because every bright area turns into flat white and loses detail.
-
-==Tonemapping== instead compresses $[0, \infty)$ into $[0, 1)$ with a smooth curve. A simple operation to do this is the ==Reinhard operator==.
-
-$$
-c' = \frac{c}{c + 1}
-$$
-
-Tonemapping takes three steps:
-1. Multiply the color by an exposure value, which makes the whole image brighter or darker
-2. Apply the tonemapping curve
-3. Apply gamma correction by raising to $1 / 2.2$, because displays expect nonlinear values
-
-```c
-vec3 hdr = color.rgb * exposure;
-vec3 mapped = hdr / (hdr + vec3(1.0));
-frag_color = vec4(pow(mapped, vec3(1.0 / 2.2)), color.a);
-```
-
-Earlier passes need to keep values above `1`.
-
-**References**:
-- [LearnOpenGL: HDR](https://learnopengl.com/Advanced-Lighting/HDR)
-
 ### Color Grading
 
 Color grading adjusts colors to set a mood. It is applied after tonemapping, when values are in $[0, 1]$.
 
-A simple approach is to apply lift, gamma, and gain, which each target a different tonal range.
-- Lift raises the shadows
-- Gamma bends the midtones
-- Gain scales the highlights
+A simple approach is lift, gamma, and gain, which each target a different tonal range. Lift raises the shadows, gamma bends the midtones, and gain scales the highlights.
 
-```c
-c = gain * (c + lift * (1.0 - c));
-c = pow(max(c, 0.0), 1.0 / gamma);
-```
+$$
+c' = \left(g \cdot (c + l(1 - c))\right)^{1/\gamma}
+$$
 
-Each of these is a `vec3`, so each color channel can be tuned separately. Pushing blue into the shadows and orange into the highlights is a classic cinematic look.
+Contrast then pivots around middle gray, and saturation blends between the pixel and its luminance $Y$.
 
-After that, contrast pivots around middle gray, and saturation blends between the pixel and its luminance.
+$$
+c'' = (c' - 0.5)\,s_c + 0.5
+$$
 
-```c
-c = (c - 0.5) * contrast + 0.5;
-float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-c = mix(vec3(luma), c, saturation);
-```
+$$
+Y = 0.2126\,r + 0.7152\,g + 0.0722\,b
+$$
+
+$$
+c''' = Y + s(c'' - Y)
+$$
 
 The luminance weights are not equal because the eye is most sensitive to green and least sensitive to blue.
 
