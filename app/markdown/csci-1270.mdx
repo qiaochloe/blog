@@ -638,7 +638,7 @@ This can be fixed by ==strong strict two-phase locking==. The transaction is onl
 
 ## Crash Recovery
 
-Recovery algorithms ensure atomicity, consistency, and durability despite failures. They have two parts. The first is actions during normal processing that make recovery possible. The second is actions after a failure that restore the database.
+Recovery algorithms ensure atomicity, consistency, and durability despite failures. They have two parts: (1) actions during normal processing that make recovery possible and (2) actions after a failure that restore the database.
 
 Storage comes in three types:
 - ==Volatile== storage does not persist after power loss, like DRAM.
@@ -648,9 +648,9 @@ Storage comes in three types:
 ### Failures
 
 There are three classes of failures.
-1. Transaction failures. A logical error is when a transaction cannot complete, such as an integrity constraint violation, invalid input, or arithmetic error. An internal state error is when the DBMS must terminate a transaction, such as for a deadlock or resource exhaustion.
-2. System failures. A software failure is a problem with the OS or DBMS that causes an exception or fault. A hardware failure is a problem like a power loss. We make the fail-stop assumption that non-volatile storage is not corrupted by a crash.
-3. Storage media failures. A non-reparable hardware failure, like a disk failure. We assume that these kinds of failures are detectable, such as through using a checksum. No DBMS can recover from this, so the database must be restored from an archive.
+1. **Transaction failures.** A *logical error* is when a transaction cannot complete, such as an integrity constraint violation, invalid input, or arithmetic error. An *internal state* error is when the DBMS must terminate a transaction, such as for a deadlock or resource exhaustion.
+2. **System failures**. A software failure is a problem with the OS or DBMS that causes an exception or fault. A hardware failure is a problem like a power loss. We make the fail-stop assumption that non-volatile storage is not corrupted by a crash.
+3. **Storage media failures**. A non-reparable hardware failure, like a disk failure. We assume that these kinds of failures are detectable, such as through using a checksum. No DBMS can recover from this, so the database must be restored from an archive.
 
 The DBMS can guarantee atomicity for the first two problems. Changes should be durable once the DBMS says a transaction committed, and no partial changes should be durable if it is aborted. 
 
@@ -659,18 +659,20 @@ The DBMS can guarantee atomicity for the first two problems. Changes should be d
 ==Undo== removes the effects of an incomplete or aborted transaction. ==Redo== reapplies the effects of a committed transaction for durability.
 
 How the DBMS supports undo and redo depends on how it manages the buffer pool.
-- A ==steal== policy allows an uncommitted transaction to write its updates to disk, which is useful when we run out of buffer space. No-steal does not allow this.
-- A ==force== policy requires all of a transaction's updates to be written to disk before it commits. No-force does not require this.
+- The ==steal== policy allows us to write a transaction's dirty pages to disk before it commits. This helps when we run out of buffer space, but it threatens atomicity and forces us to keep an undo log. No-steal does not allow this.
+- The ==force== policy requires that we write all of a transaction's updates to disk *before* it commits. This helps with durability but is slow. No-force lets committed changes sit in memory, so after a crash we need a redoy log to restore them.
 
-No-steal and force is the easiest. We never undo an aborted transaction because its changes were never written, and we never redo a committed one because its changes were already written. However, the write set cannot exceed physical memory, so no system implements this.
+![Steal and force policies](/csci-1270/steal-and-force-policies.png)
 
-==Shadow paging== is an example of no-steal and force. The DBMS copies pages on write to make two versions. The primary has only committed changes, and the shadow has changes from uncommitted transactions. On commit, we overwrite the root to point to the shadow, which swaps the two. Undo means removing the shadow pages, and redo is not needed. 
+For no-steal and force, we never undo a transaction (because its changes were never written to disk), and we never redo a commited transaction (because it should have already been written to disk before commiting). However, the write set cannot exceed physical memory, so no system implements this.
+
+==Shadow paging== is an example of no-steal and force. The DBMS copies pages on write to make two versions. The primary has only committed changes, and the shadow has changes from uncommitted transactions. On commit, we overwrite the root to point to the shadow, which swaps the two. On abort, we discard the shadow pages and no undo is needed because the primary is never modified.
 
 However, shadow paging has disadvantages. Copying the page table is expensive; commit must flush every updated page, the page table, and the root; data gets fragmented; we need garbage collection; and only one writer transaction is supported at a time.
 
 ### Write-Ahead Logging
 
-==Write-ahead logging== (WAL) uses steal and no-force, and almost every DBMS does this. It assumes crashes, and therefore recovery, are rare. We trade high runtime performance for lower recovery performance.
+Almost every DBMS does ==write-ahead logging== (WAL), which uses steal and no-force. It assumes crashes and recovery are rare, so we trade high runtime performance for lower recovery performance.
 
 The DBMS keeps an append-only log which is written to stable storage. It has enough information to undo and redo changes. The ==WAL property== requires that the log records for a change to an object are written to disk before that object is flushed. A transaction is not committed until all its log records are on stable storage. 
 
@@ -728,19 +730,19 @@ Every log record has a unique ==log sequence number== (LSN), which gives a logic
 | Name | Location | Definition |
 | --- | --- | --- |
 | `flushedLSN` | Memory | Latest LSN in the log on disk |
-| `pageLSN` | Each page | Latest update to that page |
+| `pageLSN` | Each page | Latest update to a page, stored on the page |
 | `lastLSN` | Each transaction | Latest record of that transaction |
 | `MasterRecord` | Disk | LSN of the latest checkpoint |
 
-The WAL property in terms of LSNs is that a page $x$ can only be written to disk if the `pageLSN` is less than or equal to the flushedLSN. The `pageLSN` is updated every time a transaction modifies the page, and the `flushedLSN` is updated every time the WAL buffer is written to disk.
+The WAL property in terms of LSNs is that a page can only be written to disk if its last update (`pageLSN`) is \<\= to the last log record (`flushedLSN`).
 
 #### Commit and Abort
 
-When a transaction commits, the DBMS writes a `COMMIT` record and flushes the log up to that record. These are sequential, synchronous writes, which ensures durability. After the commit succeeds, it writes a `TXN-END` record, which does not need to be flushed immediately. It means no more records for that transaction will appear.
+When a transaction commits, the DBMS writes a `COMMIT` record and flushes the log up to that record. After the commit succeeds, it writes a `TXN-END` record, which does not need to be flushed immediately. It means no more records for that transaction will appear.
 
-Aborting is a special case of undo applied to one transaction. For efficiency, each log record also stores a `prevLSN`, the previous LSN of the same transaction, which forms a linked list for each transaction.
+Each log record also stores a `prevLSN`, which contains the previous LSN of the same transaction. To abort a transaction, we traverse the `prevLSN`s like it is a linked list.
 
-Additionally, we need to log the steps we take to undo a transaction. A ==compensation log record== (CLR) describes the action taken to undo a previous update. It has all the fields of an update record plus an undoNext pointer, the next LSN to be undone. The DBMS does not wait for CLRs to be flushed before telling the application that the transaction aborted.
+We need to log the steps we take to undo a transaction. A ==compensation log record== (CLR) describes the action taken to undo a previous update. It has all the fields of an update record plus an `undoNext` pointer, which is the next LSN to be undone. The DBMS does not wait for CLRs to be flushed before telling the application that the transaction aborted.
 
 The abort algorithm is:
 1. Write an `ABORT` record
@@ -762,23 +764,23 @@ Once `CHECKPOINT-END` is flushed, the `MasterRecord` is updated to point to `CHE
 #### Recovery Phases
 
 After a crash, ARIES recovers in three phases.
-1. ==Analysis==. Read the ATT and DPT from the last checkpoint, then scan the log forward from `CHECKPOINT-BEGIN`. Add a transaction to the ATT when it first appears, mark it committing on `COMMIT`, and remove it on `TXN-END`. Add a page to the DPT on the first update to it, with that record's LSN as its `recLSN`. At the end, the ATT holds the transactions active at the crash, and the DPT holds the pages that may be dirty.
-2. ==Redo==. Start from the smallest `recLSN` in the DPT and scan forward, reapplying every update and CLR. Skip a record if its page is not in the DPT, if its LSN is less than the page's `recLSN`, or if the `pageLSN` on disk is already at least its LSN. In each case the change is already on disk. After redoing a record, set the `pageLSN` to its LSN. At the end, write a `TXN-END` for each committing transaction and remove it from the ATT.
-3. ==Undo==. Undo every transaction left in the ATT, processing their records in reverse LSN order. Use `lastLSN` to find each transaction's latest record, then follow `prevLSN`, or `undoNext` for a CLR. Write a CLR for each undone update. When a transaction reaches its first record, write its `TXN-END`.
+1. **Analysis**. Read the ATT and DPT from the last checkpoint, then scan the log forward from `CHECKPOINT-BEGIN`. Add a transaction to the ATT when it first appears, mark it committing on `COMMIT`, and remove it on `TXN-END`. Add a page to the DPT on the first update to it, with that record's LSN as its `recLSN`. At the end, the ATT holds the transactions active at the crash, and the DPT holds the pages that may be dirty.
+2. **Redo**. Start from the smallest `recLSN` in the DPT and scan forward, reapplying every update and CLR. Skip a record if its page is not in the DPT, if its LSN is less than the page's `recLSN`, or if the `pageLSN` on disk is already at least its LSN. In each case the change is already on disk. After redoing a record, set the `pageLSN` to its LSN. At the end, write a `TXN-END` for each committing transaction and remove it from the ATT.
+3. **Undo**. Undo every transaction left in the ATT, processing their records in reverse LSN order. Use `lastLSN` to find each transaction's latest record, then follow `prevLSN`, or `undoNext` for a CLR. Write a CLR for each undone update. When a transaction reaches its first record, write its `TXN-END`.
 
 If the DBMS crashes during recovery, we just run recovery again. Analysis does not change anything. Redo is idempotent because of the `pageLSN` check and creates no new log records. Undo is safe because CLRs are never undone, which ensures forward progress.
 
 ## Vector Databases
 
-Traditional DBMSs are good at searching structured data, such as `age > 19`, but not unstructured data like text, images, audio, and video. A ==vector database== stores unstructured data along with its ==vector embeddings==. These are dense vectors with hundreds to thousands of dimensions that capture semantic features. Embeddings that are close in vector space correspond to semantically similar items.
+Traditional DBMSs are good at searching structured data but not unstructured data. A ==vector database== stores unstructured data along with its ==vector embeddings==. These are dense vectors with hundreds to thousands of dimensions that capture semantic features.
 
-To query, we do ==similarity search==, which finds the top-$k$ nearest neighbors of a query vector. Common similarity metrics are Euclidean distance and cosine similarity. There are two concerns. Distance computations cost proportional to the number of dimensions, and vectors are large so they have a large memory footprint.
+To query, we do ==similarity search==,[^sim] which finds the top-$k$ nearest neighbors of a query vector. Common similarity metrics are Euclidean distance and cosine similarity.
 
-![Similarity metrics](/csci-1270/similarity-metrics.png)
+[^sim]: ![Similarity metrics](/csci-1270/similarity-metrics.png)
 
 ### Indexes
 
-A ==flat index== compares the query to all $N$ vectors with $D$ dimensions each. Although the results are correct, it does not scale.
+A ==flat index== compares the query to all $N$ vectors with $D$ dimensions each. The results are exact, but the $O(ND)$ cost per query grows too quickly to scale.
 
 An ==inverted file index== (IVF) clusters the vectors into $K$ groups around centroids. At query time, we find the closest centroid and only search its cluster. This is much faster, but the nearest neighbors may be in a different cluster.
 
@@ -929,6 +931,8 @@ Hash partitioning has a problem. If we assign tuples with `hash(key) % n` and th
 ==Consistent hashing== fixes this by placing both nodes and keys on a ring from 0 to 1. A key belongs to the first node found clockwise from `hash(key)`. With a replication factor of $n$, it is also stored on the next $n - 1$ nodes.
 
 When we add a node, it only takes over part of the range of its clockwise successor. Every other key stays where it is. This works regardless of the number of objects or servers.
+
+![Consistent hashing](/csci-1270/consistent-hashing.png)
 
 One problem with consistent hashing is load balancing. Nodes land at random positions, so the arcs they own can vary a lot in size, and so can their load.
 
