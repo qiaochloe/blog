@@ -9,7 +9,7 @@ export function MaxWidthWrapper({ children }: { children: React.ReactNode }) {
   const segments = pathname.replace(/^\//, "").split("/").filter(Boolean);
   const isPostPage = segments.length === 1 && !NARROW_PATHS.has(segments[0]);
   const maxWidthClass = isPostPage
-    ? "max-w-5xl xl:max-w-6xl 2xl:max-w-7xl"
+    ? "max-w-7xl"
     : "max-w-[38rem]";
 
   return (

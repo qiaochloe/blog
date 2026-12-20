@@ -207,7 +207,7 @@ export function TableOfContents({ headings, variant = "sidebar" }: TableOfConten
 
   return (
     <nav
-      className="toc toc-sidebar sticky top-20 hidden lg:block shrink-0 w-48 min-w-[12rem] max-h-[calc(100vh-6rem)] overflow-y-auto"
+      className="toc toc-sidebar sticky top-20 hidden lg:block w-48 max-w-full ml-auto max-h-[calc(100vh-6rem)] overflow-y-auto"
       aria-label="On this page"
     >
       <h2 className="text-xs font-semibold text-neutral-900 tracking-tight mb-1.5">

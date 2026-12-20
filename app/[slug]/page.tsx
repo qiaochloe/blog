@@ -84,7 +84,10 @@ export default async function Page({
 
   const headerContent = (
     <>
-      <h1 className="title font-semibold text-2xl tracking-tight">
+      <h1
+        className="title font-semibold text-2xl tracking-tight"
+        style={isNotes ? undefined : { fontFamily: "var(--font-figtree)" }}
+      >
         <div
           dangerouslySetInnerHTML={{
             __html: md.renderInline(title),

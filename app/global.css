@@ -140,31 +140,8 @@ pre code.hljs {
 
 /* PROSE */
 
-.prose .anchor {
-  @apply absolute invisible no-underline hover:no-underline;
-
-  margin-left: -1em;
-  padding-right: 0.5em;
-  width: 80%;
-  max-width: 700px;
-  cursor: pointer;
-}
-
-.anchor:hover {
-  @apply visible;
-}
-
 .prose a {
   @apply text-tangerine-700 hover:underline hover:text-tangerine-900 decoration-tangerine-300 underline-offset-2 decoration-[0.1em];
-}
-
-.prose .anchor:after {
-  @apply text-neutral-300;
-  content: "#";
-}
-
-.prose *:hover > .anchor {
-  @apply visible;
 }
 
 /* Table of contents (floating sidebar) */
@@ -208,13 +185,13 @@ pre code.hljs {
 }
 
 .prose h1 {
-  @apply text-4xl font-medium tracking-tight mt-6 mb-2 scroll-mt-24;
+  @apply text-4xl font-semibold tracking-tight mt-6 mb-2 scroll-mt-24;
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
 
 .prose h2 {
-  @apply mt-8 mb-3 text-xl font-semibold scroll-mt-24 pb-0.5 tracking-tight;
-  color: var(--color-blue-slate-800);
-  border-bottom: 1px solid var(--color-blue-slate-200);
+  @apply mt-10 mb-3 text-xl font-semibold scroll-mt-24 tracking-tight;
+  color: var(--color-blue-slate-700);
   font-family:
     var(--font-figtree),
     ui-sans-serif,
@@ -226,7 +203,7 @@ pre code.hljs {
 
 .prose h3 {
   @apply mt-6 mb-1.5 text-lg font-semibold scroll-mt-24;
-  color: var(--color-blue-slate-700);
+  color: var(--color-blue-slate-600);
   font-family:
     var(--font-figtree),
     ui-sans-serif,
@@ -345,17 +322,7 @@ pre code.hljs {
 .sidenote {
   @apply text-sm text-neutral-600 leading-snug;
   width: 100%;
-  max-width: 16rem;
-}
-@media (min-width: 1280px) {
-  .sidenote {
-    max-width: 20rem;
-  }
-}
-@media (min-width: 1536px) {
-  .sidenote {
-    max-width: 24rem;
-  }
+  max-width: clamp(16rem, 8rem + 10vw, 24rem);
 }
 .sidenote img {
   width: 100%;
@@ -576,30 +543,6 @@ pre code.hljs {
     -apple-system,
     "Segoe UI",
     sans-serif;
-}
-
-.prose-notes h2 .anchor,
-.prose-notes h3 .anchor,
-.prose-notes h4 .anchor {
-  @apply absolute invisible no-underline hover:no-underline;
-  margin-left: -1em;
-  padding-right: 0.5em;
-  width: 80%;
-  max-width: 700px;
-  cursor: pointer;
-}
-
-.prose-notes h2:hover > .anchor,
-.prose-notes h3:hover > .anchor,
-.prose-notes h4:hover > .anchor {
-  @apply visible;
-}
-
-.prose-notes h2 .anchor:after,
-.prose-notes h3 .anchor:after,
-.prose-notes h4 .anchor:after {
-  @apply text-neutral-300;
-  content: "#";
 }
 
 .prose-notes h2::after {

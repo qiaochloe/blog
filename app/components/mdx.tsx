@@ -85,18 +85,7 @@ function slugify(str: React.ReactNode): string {
 function createHeading(level) {
   const Heading = ({ children }: { children?: React.ReactNode }) => {
     const slug = slugify(children ?? "") || "section";
-    return React.createElement(
-      `h${level}`,
-      { id: slug },
-      [
-        React.createElement("a", {
-          href: `#${slug}`,
-          key: `link-${slug}`,
-          className: "anchor",
-        }),
-      ],
-      children,
-    );
+    return React.createElement(`h${level}`, { id: slug }, children);
   };
 
   Heading.displayName = `Heading${level}`;

@@ -30,7 +30,7 @@ export function PostPageLayout({
           className="hidden lg:block min-w-0"
           aria-hidden
         />
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0 w-full max-w-xl mx-auto">{children}</div>
         <div
           id={SIDENOTES_PORTAL_ID}
           className="hidden lg:block min-w-0 relative lg:-ml-10"
