@@ -12,8 +12,8 @@ const navItems = {
   "/writings": {
     name: "Writings",
   },
-  "/projects": {
-    name: "Projects",
+  "/eibut": {
+    name: "EIBUT",
   },
   "/now": {
     name: "Now",
