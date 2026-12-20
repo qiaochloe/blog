@@ -274,7 +274,7 @@ const fiction: Book[] = [
   {
     finishedDate: "Summer 2024",
     title: "Knight Flight",
-    href: "https://mangakakalot.com/manga/ar924746",
+    href: "https://www.mangaupdates.com/series/vnzjaxh/knight-flight",
     img: "kf.jpeg",
     tags: ["Webcomic", "Korean", "BG", "Western Royalty", "Role Reversal"],
     comments:
