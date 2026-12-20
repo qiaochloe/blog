@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
@@ -45,7 +45,7 @@ function SnippetWithHighlight({
   const match = text.slice(highlightStart, highlightEnd);
   const after = text.slice(highlightEnd);
   return (
-    <div className="text-neutral-600 text-sm mt-1">
+    <div className="text-neutral-500 text-xs leading-relaxed mt-1 line-clamp-2">
       {before}
       <mark className="bg-tuscan-sun-200 rounded px-0.5">{match}</mark>
       {after}
@@ -53,19 +53,76 @@ function SnippetWithHighlight({
   );
 }
 
+function SearchResults({
+  query,
+  loading,
+  results,
+  activeIndex,
+  onHover,
+  onSelect,
+}: {
+  query: string;
+  loading: boolean;
+  results: SearchResult[];
+  activeIndex: number;
+  onHover: (index: number) => void;
+  onSelect: () => void;
+}) {
+  if (query.trim().length < 2) {
+    return (
+      <p className="py-4 px-5 text-neutral-400 text-sm">Type to search…</p>
+    );
+  }
+  if (loading) {
+    return <p className="py-4 px-5 text-neutral-500 text-sm">Searching…</p>;
+  }
+  if (results.length === 0) {
+    return (
+      <p className="py-4 px-5 text-neutral-500 text-sm">
+        No results for &quot;{query.trim()}&quot;
+      </p>
+    );
+  }
+  return (
+    <ul>
+      {results.map((r, i) => (
+        <li
+          key={r.slug}
+          ref={(el) => {
+            if (el && i === activeIndex) el.scrollIntoView({ block: "nearest" });
+          }}
+        >
+          <Link
+            href={`/${r.slug}`}
+            className={`block py-3 px-5 outline-none ${
+              i === activeIndex ? "bg-neutral-50" : ""
+            }`}
+            onMouseMove={() => onHover(i)}
+            onClick={onSelect}
+          >
+            <span className="text-sm font-medium text-neutral-900 block">
+              {r.title}
+            </span>
+            {r.snippets.slice(0, 2).map((snippet, i) => (
+              <SnippetWithHighlight key={i} {...snippet} />
+            ))}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [activeIndex, setActiveIndex] = useState(0);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
     const q = query.trim();
     if (q.length < 2) {
       setResults([]);
@@ -73,138 +130,103 @@ export function Navbar() {
       return;
     }
     setLoading(true);
-    debounceRef.current = setTimeout(() => {
+    const timeout = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(q)}`)
         .then((res) => res.json())
         .then((data: { results: SearchResult[] }) => {
           setResults(data.results ?? []);
+          setActiveIndex(0);
         })
         .catch(() => setResults([]))
         .finally(() => setLoading(false));
-      debounceRef.current = null;
     }, 250);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
+    return () => clearTimeout(timeout);
   }, [query]);
 
-  const showResults = query.trim().length >= 2 && showDropdown;
-
-  const handleSearchFocus = () => {
-    if (blurTimeoutRef.current) {
-      clearTimeout(blurTimeoutRef.current);
-      blurTimeoutRef.current = null;
-    }
-    if (query.trim().length >= 2) setShowDropdown(true);
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuery(e.target.value);
-    if (e.target.value.trim().length >= 2) setShowDropdown(true);
-  };
-
-  const handleSearchBlur = () => {
-    blurTimeoutRef.current = setTimeout(() => setShowDropdown(false), 150);
-  };
-
-  const closeSearchAndClear = () => {
-    if (blurTimeoutRef.current) {
-      clearTimeout(blurTimeoutRef.current);
-      blurTimeoutRef.current = null;
-    }
-    setShowDropdown(false);
-    setMobileSearchOpen(false);
-    setQuery("");
-    setResults([]);
-  };
-
-  const openMobileSearch = () => {
-    setMobileSearchOpen(true);
-    setTimeout(() => searchInputRef.current?.focus(), 100);
-  };
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen((open) => !open);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
-    if (mobileSearchOpen) {
+    if (searchOpen) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [mobileSearchOpen]);
+  }, [searchOpen]);
 
-  const mobileSearchModal =
+  const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (results.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % results.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => (i - 1 + results.length) % results.length);
+    } else if (e.key === "Enter") {
+      router.push(`/${results[activeIndex].slug}`);
+      closeSearch();
+    }
+  };
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+    setResults([]);
+  };
+
+  const searchModal =
     typeof document !== "undefined" &&
-    mobileSearchOpen &&
+    searchOpen &&
     createPortal(
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-white"
+        className="fixed inset-0 z-50 bg-white/70"
+        onClick={closeSearch}
         role="dialog"
         aria-modal="true"
         aria-label="Search"
       >
-        <div className="flex items-center gap-2 p-4 border-b border-neutral-200 shrink-0">
-          <div className="flex-1 min-w-0 relative flex items-center rounded-full border border-neutral-200 bg-neutral-50 focus-within:border-neutral-300 focus-within:bg-white">
-            <Search className="size-4 text-neutral-400 shrink-0 absolute left-3 pointer-events-none" />
+        <div
+          className="mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-lg bg-white rounded-lg border border-neutral-200 shadow-sm overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="relative flex items-center border-b border-neutral-200">
+            <Search className="size-4 text-neutral-400 shrink-0 absolute left-5 pointer-events-none" />
             <input
-              ref={searchInputRef}
+              autoFocus
               type="search"
               placeholder="Search"
               value={query}
-              onChange={handleSearchChange}
-              onFocus={handleSearchFocus}
-              onBlur={handleSearchBlur}
-              className="w-full min-w-0 py-2 pl-9 pr-3 text-base bg-transparent rounded-full text-neutral-600 placeholder:text-neutral-400 focus:outline-none"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onInputKeyDown}
+              className="w-full min-w-0 py-4 pl-12 pr-5 text-base bg-transparent text-neutral-600 placeholder:text-neutral-400 appearance-none"
+              style={{ outline: "none", boxShadow: "none" }}
               aria-label="Search writings"
             />
           </div>
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen(false)}
-            className="p-2 -m-2 text-neutral-500 hover:text-neutral-700 touch-manipulation shrink-0"
-            aria-label="Close search"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
-          {query.trim().length >= 2 ? (
-            loading ? (
-              <p className="py-4 text-neutral-500 text-sm">Searching…</p>
-            ) : results.length === 0 ? (
-              <p className="py-4 text-neutral-500 text-sm">
-                No results for &quot;{query.trim()}&quot;
-              </p>
-            ) : (
-              <ul className="py-2">
-                {results.map((r) => (
-                  <li key={r.slug} className="border-b border-neutral-100 last:border-0">
-                    <Link
-                      href={`/${r.slug}`}
-                      className="block py-3 px-0 hover:bg-neutral-50 active:bg-neutral-100 transition-colors touch-manipulation"
-                      onClick={closeSearchAndClear}
-                    >
-                      <span className="font-medium text-neutral-900 block">
-                        {r.title}
-                      </span>
-                      {r.snippets.slice(0, 3).map((snippet, i) => (
-                        <SnippetWithHighlight
-                          key={i}
-                          text={snippet.text}
-                          highlightStart={snippet.highlightStart}
-                          highlightEnd={snippet.highlightEnd}
-                        />
-                      ))}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            <p className="py-4 text-neutral-400 text-sm">Type to search…</p>
-          )}
+          <div className="max-h-[60vh] overflow-y-auto py-1">
+            <SearchResults
+              query={query}
+              loading={loading}
+              results={results}
+              activeIndex={activeIndex}
+              onHover={setActiveIndex}
+              onSelect={closeSearch}
+            />
+          </div>
         </div>
       </div>,
-      document.body
+      document.body,
     );
 
   return (
@@ -230,74 +252,18 @@ export function Navbar() {
                 );
               })}
             </div>
-            <div className="relative ml-auto flex items-center gap-0 shrink-0">
-              {/* Mobile: magnifying glass opens search modal */}
-              <button
-                type="button"
-                onClick={openMobileSearch}
-                className="lg:hidden flex items-center justify-center py-1 px-2 text-neutral-500 hover:text-neutral-700 touch-manipulation"
-                aria-label="Open search"
-              >
-                <Search className="size-5" />
-              </button>
-              {/* Desktop: inline search bar and dropdown */}
-              <div className="hidden lg:block relative w-44">
-                <div className="relative flex items-center w-44 rounded-full border border-neutral-200 bg-neutral-50 focus-within:border-neutral-300 focus-within:bg-white">
-                  <Search className="size-3 text-neutral-400 shrink-0 absolute left-2.5 pointer-events-none" />
-                  <input
-                    type="search"
-                    placeholder="Search"
-                    value={query}
-                    onChange={handleSearchChange}
-                    onFocus={handleSearchFocus}
-                    onBlur={handleSearchBlur}
-                    className="w-full min-w-0 py-1 pl-7 pr-2.5 text-xs bg-transparent rounded-full text-neutral-600 placeholder:text-neutral-400 focus:outline-none"
-                    aria-label="Search writings"
-                  />
-                </div>
-                {showResults && (
-                  <div className="absolute left-0 top-full mt-1 w-80 max-h-[70vh] overflow-y-auto bg-white border border-neutral-200 rounded-md py-1 z-10 shadow-md">
-                    {loading ? (
-                      <p className="py-3 px-3 text-neutral-500 text-sm">
-                        Searching…
-                      </p>
-                    ) : results.length === 0 ? (
-                      <p className="py-3 px-3 text-neutral-500 text-sm">
-                        No results for &quot;{query.trim()}&quot;
-                      </p>
-                    ) : (
-                      <ul className="py-0">
-                        {results.map((r) => (
-                          <li key={r.slug} className="border-b border-neutral-100 last:border-0">
-                            <Link
-                              href={`/${r.slug}`}
-                              className="block py-2 px-3 hover:bg-neutral-50 transition-colors"
-                              onClick={closeSearchAndClear}
-                            >
-                              <span className="font-medium text-neutral-900 block">
-                                {r.title}
-                              </span>
-                              {r.snippets.slice(0, 3).map((snippet, i) => (
-                                <SnippetWithHighlight
-                                  key={i}
-                                  text={snippet.text}
-                                  highlightStart={snippet.highlightStart}
-                                  highlightEnd={snippet.highlightEnd}
-                                />
-                              ))}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="ml-auto flex items-center shrink-0 py-1 px-2 text-neutral-500 hover:text-neutral-700 touch-manipulation"
+              aria-label="Open search"
+            >
+              <Search className="size-5" />
+            </button>
           </div>
         </nav>
       </div>
-      {mobileSearchModal}
+      {searchModal}
     </aside>
   );
 }

@@ -17,30 +17,28 @@ function tokenize(text: string): string[] {
     .filter((t) => t.length > 0);
 }
 
-function stripMarkdownForSearch(text: string): string {
+function stripMarkdown(text: string): string {
   return text
-    .replace(/#{1,6}\s/g, "")
-    .replace(/\*\*?|__?|~~|``?/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^\s*(import|export)\s.*$/gm, "")
+    .replace(/^\s*```.*$/gm, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\{[^{}]*\}/g, "")
+    .replace(/\[\^[^\]]*\]:?/g, "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\n+/g, " ")
-    .trim();
-}
-
-function stripMarkdownForPreview(text: string): string {
-  return text
-    .replace(/#{1,6}\s/g, "")
+    .replace(/^\s*#{1,6}\s/gm, "")
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/\*(.+?)\*/g, "$1")
     .replace(/__(.+?)__/g, "$1")
     .replace(/_(.+?)_/g, "$1")
     .replace(/~~(.+?)~~/g, "$1")
     .replace(/`([^`]*)`/g, "$1")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s*[-*+]\s+/gm, "")
     .replace(/^\s*\d+\.\s+/gm, "")
     .replace(/^\s*>\s*/gm, "")
-    .replace(/\n+/g, " ")
+    .replace(/^\s*[-|:\s]+$/gm, "")
+    .replace(/\|/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -62,7 +60,7 @@ function countOccurrences(text: string, term: string): number {
 }
 
 function buildSnippetFromField(field: string, query: string): Snippet | null {
-  const plain = stripMarkdownForPreview(field);
+  const plain = stripMarkdown(field);
   const q = query.toLowerCase().trim();
   const matchIndex = plain.toLowerCase().indexOf(q);
   if (matchIndex === -1) return null;
@@ -106,7 +104,7 @@ function findContentSnippets(
   const snippets: Snippet[] = [];
   if (queryTerms.length === 0 || maxSnippets <= 0) return snippets;
 
-  const plain = stripMarkdownForPreview(content);
+  const plain = stripMarkdown(content);
   const plainLower = plain.toLowerCase();
 
   // Prefer the exact phrase first.
@@ -161,7 +159,7 @@ export async function GET(request: NextRequest) {
   for (const post of posts) {
     const title = post.data.title ?? post.slug;
     const summary = (post.data.summary ?? "").trim();
-    const contentPlain = stripMarkdownForSearch(post.content);
+    const contentPlain = stripMarkdown(post.content);
 
     const titleLower = title.toLowerCase();
     const summaryLower = summary.toLowerCase();
@@ -189,9 +187,6 @@ export async function GET(request: NextRequest) {
 
     const snippets: Snippet[] = [];
 
-    const titleSnippet = buildSnippetFromField(title, q);
-    if (titleSnippet) snippets.push(titleSnippet);
-
     if (snippets.length < MAX_SNIPPETS_PER_POST) {
       const summarySnippet = buildSnippetFromField(summary, q);
       if (summarySnippet) snippets.push(summarySnippet);
@@ -208,8 +203,8 @@ export async function GET(request: NextRequest) {
 
     scoredResults.push({
       slug: post.slug,
-      title: stripMarkdownForPreview(title),
-      summary: summary ? stripMarkdownForPreview(summary) : undefined,
+      title: stripMarkdown(title),
+      summary: summary ? stripMarkdown(summary) : undefined,
       snippets,
       score,
     });

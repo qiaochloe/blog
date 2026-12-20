@@ -38,6 +38,12 @@ export default function Page() {
   return (
     <section className="px-2">
       <h1 className="font-semibold text-2xl mb-4 tracking-tight">Writings</h1>
+      <p className="mb-4">
+        I like to maintaing long, perpetually-updating posts. They are sorted by
+        last-update time and not publish time. To search for specific text, try
+        ⌘K or ctrl-k.
+      </p>
+
       <Suspense>
         <PostsList allPosts={allPosts} />
       </Suspense>
