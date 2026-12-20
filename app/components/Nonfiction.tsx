@@ -45,6 +45,20 @@ type Book = {
 
 const nonfiction: Book[] = [
   {
+    title: "Come as You Are",
+    author: "Emily Nagoski",
+    finishedDate: new Date("2026-12-18"),
+    href: "https://www.goodreads.com/book/show/22609341-come-as-you-are",
+    img: "come-as-you-are.jpg",
+    tags: ["Lifestyle", "Practical"],
+    comments: `Notes: [/come-as-you-are](/come-as-you-are)
+
+*Come as You Are* is a book about women's sexuality. It's *really* good. I think you should read it even if you are not a woman, even if you and your partner have no problems with sexual functioning, and even if you find this topic terribly embarrassing. 
+
+Beyond sex, this book is also about emotions. When I was younger, I didn't know how to really deal with my emotions of stress, frustration, or meta-anger. I wish I had read this book sooner; it would have saved me a lot of unhappiness.
+`,
+  },
+  {
     title: "Learn Rust in a Month of Lunches",
     author: "Dave Macleod",
     href: "https://www.manning.com/books/learn-rust-in-a-month-of-lunches",
@@ -55,7 +69,7 @@ const nonfiction: Book[] = [
 
 This book is a very gentle introduction to Rust. I was reading this over the summer, so I appreciate that every chapter is lightweight. You can definitely read a chapter every day in the beginning (maybe a chapter every three days later on).
 
-Further, everything in this book is immediately practical. In addition to common language features, the book gives you a tour of Rust tooling and the most popular crates as well. I felt ready to write a [complex, multithreaded program](/projects#tcp/ip-stack) after reading it.`,
+Further, everything in this book is immediately practical. In addition to common language features, the book gives you a tour of Rust tooling and the most popular crates as well. I felt ready to write a [complex, multithreaded program](/eibut#tcp/ip-stack) after reading it.`,
   },
   {
     title: "Outlive: The Scieince & Art of Longetivity",
@@ -95,8 +109,10 @@ Aesthetic review: beautifully hand-drawn diagrams, useful sidenotes, and a fanta
     href: "http://pages.cs.wisc.edu/~remzi/OSTEP",
     img: "ostep.jpeg",
     tags: ["Computer science", "Theory"],
-    finishedDate: null,
-    comments: `An amazing book about operating systems. In particularly, it's great at explaining the background and design tradeoffs in virtual memory and filesystems. It is also extremely digestable with short chapters (51 over the course of 700 pages). Would help to have some background in computer systems and C programming.
+    finishedDate: new Date("2026-12-18"),
+    comments: `The best book I have ever read about operating systems. I keep returning to it time after time.
+
+In particular, it's great at explaining the background and design tradeoffs in virtual memory and filesystems. It is also extremely digestable with short chapters (51 over the course of 700 pages). Would help to have some background in computer systems and C programming.
 
 Aesthetic review: nicely typeset and funny in an off-beat way. I think that the crux questions are pedagogically very effective.`,
   },
@@ -147,7 +163,7 @@ This books explains these critical components systematically. It's helped me a l
     finishedDate: new Date("2025-12-22"),
     comments: `Notes: [/ddia](/ddia)
 
-DDIA is *the* most recommended computer science book out there. I'm guessing that it's most helpful for entry-level developers who are just getting into building complex systems. I found that as a computer science *student,* the ideas were abstract and hard to appreciate. It was only when I started working on [bph-site](/projects#bph-site) that things started to click for me.`,
+DDIA is *the* most recommended computer science book out there. I'm guessing that it's most helpful for entry-level developers who are just getting into building complex systems. I found that as a computer science *student,* the ideas were abstract and hard to appreciate. It was only when I started working on [bph-site](/eibut#bph-site) that things started to click for me.`,
   },
   {
     title: "System Design Interview",

@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { formatDate } from "app/utils";
 import Link from "next/link";
 import MarkdownIt from "markdown-it";
-import { ExternalLink, Calendar, ArrowDownAZ } from "lucide-react";
+import { ExternalLink, Calendar, ArrowDownAZ, Star } from "lucide-react";
 
 // Props passed to PostLists
 export type Post = {
@@ -20,7 +20,7 @@ type PostsListProps = {
 
 // Tags
 type Tag = "hobby" | "advice" | "reflection" | "notes";
-const defaultTags = ["hobby", "advice", "reflection", "notes"];
+const defaultTags: Tag[] = ["hobby", "advice", "reflection", "notes"];
 
 const tagTextColor: Record<Tag, string> = {
   hobby: "text-tuscan-sun-800",
@@ -43,6 +43,13 @@ const tagDotColor: Record<Tag, string> = {
   notes: "bg-slate-blue-300",
 };
 
+const tagStarColor: Record<Tag, string> = {
+  hobby: "text-tuscan-sun-300",
+  advice: "text-maximum-blue-300",
+  reflection: "text-sap-green-300",
+  notes: "text-slate-blue-300",
+};
+
 export function PostsList({ allPosts }: PostsListProps) {
   // SORT
   const [sort, setSort] = useState<string>("chrono");
@@ -56,18 +63,11 @@ export function PostsList({ allPosts }: PostsListProps) {
   };
 
   // TAGS
-  const tagMap = Object.fromEntries(
-    defaultTags.map((tag) => [tag, true]),
-  ) as Record<Tag, boolean>;
-  const [selectedTags, setSelectedTags] =
-    useState<Record<Tag, boolean>>(tagMap);
+  // Clicking a tag shows only that tag. Clicking it again shows everything.
+  const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
 
   const toggleTag = (tag: Tag) => {
-    const updated = {
-      ...selectedTags,
-      [tag]: !selectedTags[tag],
-    };
-    setSelectedTags(updated);
+    setSelectedTag(selectedTag === tag ? null : tag);
   };
 
   // Filtered and sorted posts
@@ -85,10 +85,15 @@ export function PostsList({ allPosts }: PostsListProps) {
 
     return allPosts
       .filter((post) => {
-        return post.data.tags?.some((tag: Tag) => selectedTags[tag]) ?? false;
+        // Posts without tags stay hidden
+        if (!post.data.tags?.length) return false;
+        return selectedTag === null || post.data.tags.includes(selectedTag);
       })
       .sort(sort === "alpha" ? alphaSort : chronoSort);
-  }, [sort, selectedTags]);
+  }, [sort, selectedTag]);
+
+  const pinnedPosts = currPosts.filter((post) => post.data.pinned);
+  const otherPosts = currPosts.filter((post) => !post.data.pinned);
 
   // For titles
   const md = new MarkdownIt();
@@ -97,13 +102,11 @@ export function PostsList({ allPosts }: PostsListProps) {
     <div className="w-full">
       <div className="flex justify-between pt-2 pb-4 align-bottom gap-x-2">
         <div className="flex flex-wrap">
-          {Object.keys(selectedTags).map((tag: Tag) => (
+          {defaultTags.map((tag: Tag) => (
             <button
               key={tag}
-              className={`${
-                selectedTags[tag]
-                  ? `${tagTextColor[tag]} ${tagBGColor[tag]}`
-                  : "bg-neutral-200 text-neutral-500"
+              className={`${tagBGColor[tag]} ${tagTextColor[tag]} border-2 ${
+                selectedTag === tag ? "border-current" : "border-transparent"
               } text-sm font-medium m-1 first:ml-0 px-2.5 py-0.5 rounded-full cursor-pointer`}
               onClick={() => toggleTag(tag)}
             >
@@ -123,46 +126,65 @@ export function PostsList({ allPosts }: PostsListProps) {
         </div>
       </div>
 
-      <div>
-        {currPosts.map((post) => (
-          <div
-            key={post.slug}
-            className="grid grid-cols-[25px_1fr] sm:grid-cols-[25px_1fr_4em] py-2 gap-x-3"
-          >
-            <div className="flex space-x-1 items-center justify-end">
-              {post.data.tags.map((tag: Tag) => (
-                <div
-                  key={`${post.slug}-${tag}`}
-                  className={`rounded-sm size-2 ${tagDotColor[tag]}`}
-                />
-              ))}
-            </div>
-            <h2>
-              <Link
-                href={post.data.isExternalLink ? post.slug : `/${post.slug}`}
-                className="text-neutral-900 tracking-tight inline-flex hover:underline space-x-1"
-              >
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: md.renderInline(post.data.title ?? post.slug),
-                  }}
-                />{" "}
-                {post.data.isExternalLink && (
-                  <ExternalLink className="size-3 text-neutral-500" />
-                )}
-              </Link>
-            </h2>
-            <p className="text-neutral-600 tracking-tight text-sm hidden sm:block">
-              {formatDate(post.data.updatedAt ?? post.data.publishedAt)}
-            </p>
-            <div></div>
-            <p className="text-neutral-600 text-sm my-1">
-              {post.data.summary ?? ""}
-            </p>
-            <div></div>
-          </div>
+      {pinnedPosts.length > 0 && (
+        <section className="pb-4">
+          <h3 className="text-sm font-medium text-neutral-500 pb-1">Pinned</h3>
+          {pinnedPosts.map((post) => (
+            <PostRow key={post.slug} post={post} md={md} />
+          ))}
+        </section>
+      )}
+      <section>
+        {pinnedPosts.length > 0 && (
+          <h3 className="text-sm font-medium text-neutral-500 pb-1">All</h3>
+        )}
+        {otherPosts.map((post) => (
+          <PostRow key={post.slug} post={post} md={md} />
         ))}
+      </section>
+    </div>
+  );
+}
+
+function PostRow({ post, md }: { post: Post; md: MarkdownIt }) {
+  return (
+    <div className="grid grid-cols-[25px_1fr] sm:grid-cols-[25px_1fr_4em] py-2 gap-x-3">
+      <div className="flex space-x-1 items-center justify-end">
+        {post.data.tags.map((tag: Tag) =>
+          post.data.pinned ? (
+            <Star
+              key={`${post.slug}-${tag}`}
+              className={`size-3 fill-current ${tagStarColor[tag]}`}
+            />
+          ) : (
+            <div
+              key={`${post.slug}-${tag}`}
+              className={`rounded-sm size-2 ${tagDotColor[tag]}`}
+            />
+          ),
+        )}
       </div>
+      <h2>
+        <Link
+          href={post.data.isExternalLink ? post.slug : `/${post.slug}`}
+          className="text-neutral-900 tracking-tight inline-flex hover:underline space-x-1"
+        >
+          <div
+            dangerouslySetInnerHTML={{
+              __html: md.renderInline(post.data.title ?? post.slug),
+            }}
+          />{" "}
+          {post.data.isExternalLink && (
+            <ExternalLink className="size-3 text-neutral-500" />
+          )}
+        </Link>
+      </h2>
+      <p className="text-neutral-600 tracking-tight text-sm hidden sm:block">
+        {formatDate(post.data.updatedAt ?? post.data.publishedAt)}
+      </p>
+      <div></div>
+      <p className="text-neutral-600 text-sm my-1">{post.data.summary ?? ""}</p>
+      <div></div>
     </div>
   );
 }

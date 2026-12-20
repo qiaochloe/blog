@@ -7,6 +7,7 @@ type Frontmatter = {
   publishedAt?: Date;
   updatedAt?: Date;
   tags?: string[];
+  pinned?: boolean;
 };
 
 type Post = {
