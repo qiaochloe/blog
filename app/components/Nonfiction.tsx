@@ -29,7 +29,7 @@ const tagStyles: Record<Tag, string> = {
   Practical: "bg-sap-green-100 text-sap-green-800",
 };
 
-const finishedDates = ["Long ago"] as const;
+const finishedDates = ["High school"] as const;
 
 type FinishedDate = (typeof finishedDates)[number] | null;
 
@@ -40,7 +40,7 @@ type Book = {
   href: string;
   img: string;
   tags: Tag[];
-  comments?: string | ReactNode;
+  comments?: string;
 };
 
 const nonfiction: Book[] = [
@@ -51,32 +51,11 @@ const nonfiction: Book[] = [
     img: "learn-rust-in-a-month-of-lunches.jpeg",
     tags: ["Computer science", "Practical"],
     finishedDate: new Date("2024-09-23"),
-    comments: (
-      <>
-        <p>
-          Background: I've failed to learn Rust from the{" "}
-          <a href="https://rust-book.cs.brown.edu/">Book</a> many times before
-          college. The main problem was that I didn't have the computer systems
-          background to understand Rust's design choices at that time. To put it
-          bluntly, you need to know how memory allocation works.
-        </p>
-        <p>
-          This book is a very gentle introduction to Rust. I was reading this
-          over the summer, so I appreciate that every chapter is lightweight.
-          You can definitely read a chapter every day in the beginning (maybe a
-          chapter every three days later on).
-        </p>
-        <p>
-          Further, everything in this book is immediately practical. In addition
-          to common language features, the book gives you a tour of Rust tooling
-          and the most popular crates as well. I felt ready to write a{" "}
-          <Link href="/projects#tcp/ip-stack">
-            complex, multithreaded program
-          </Link>{" "}
-          after reading it.
-        </p>
-      </>
-    ),
+    comments: `Background: I've failed to learn Rust from the [Book](https://rust-book.cs.brown.edu/) many times before college. The main problem was that I didn't have the computer systems background to understand Rust's design choices at that time. To put it bluntly, you need to know how memory allocation works.
+
+This book is a very gentle introduction to Rust. I was reading this over the summer, so I appreciate that every chapter is lightweight. You can definitely read a chapter every day in the beginning (maybe a chapter every three days later on).
+
+Further, everything in this book is immediately practical. In addition to common language features, the book gives you a tour of Rust tooling and the most popular crates as well. I felt ready to write a [complex, multithreaded program](/projects#tcp/ip-stack) after reading it.`,
   },
   {
     title: "Outlive: The Scieince & Art of Longetivity",
@@ -85,20 +64,9 @@ const nonfiction: Book[] = [
     img: "outlive.jpeg",
     tags: ["Lifestyle", "Practical"],
     finishedDate: new Date("2025-07-25"),
-    comments: (
-      <>
-        <p>
-          Notes: <Link href="/outlive">/outlive</Link>
-        </p>
-        <p>
-          I heard a few people raving about <i>Outlive</i> online before I
-          finally picked it up. It lived up to expectations--I've since
-          completely changed my attitude toward exercise and health, and have
-          started lifting weights and running in Zone 2. Strongly recommend as a
-          practical introduction to health and wellbeing.
-        </p>
-      </>
-    ),
+    comments: `Notes: [/outlive](/outlive)
+
+I heard a few people raving about *Outlive* online before I finally picked it up. It lived up to expectations--I've since completely changed my attitude toward exercise and health, and have started lifting weights and running in Zone 2. Strongly recommend as a practical introduction to health and wellbeing.`,
   },
   {
     title: "Algorithms",
@@ -107,20 +75,9 @@ const nonfiction: Book[] = [
     href: "https://jeffe.cs.illinois.edu/teaching/algorithms",
     img: "algorithms-erickson.jpeg",
     finishedDate: new Date("2023-07-21"),
-    comments: (
-      <>
-        <p>
-          A lucid and sometimes funny introduction to algorithms. Topics
-          include: recursion, backtracking, dynamic programming, greedy
-          algorithms, graph algorithms, minimum spanning trees, shortest paths,
-          maximum flows & minimum cuts, and NP-hardness.
-        </p>
-        <p>
-          Aesthetic review: the diagrams are clear and there is clean use of
-          color. The footnotes are hilarious.
-        </p>
-      </>
-    ),
+    comments: `A lucid and sometimes funny introduction to algorithms. Topics include: recursion, backtracking, dynamic programming, greedy algorithms, graph algorithms, minimum spanning trees, shortest paths, maximum flows & minimum cuts, and NP-hardness.
+
+Aesthetic review: the diagrams are clear and there is clean use of color. The footnotes are hilarious.`,
   },
   {
     title: "Crafting Interpreters",
@@ -128,20 +85,10 @@ const nonfiction: Book[] = [
     href: "https://craftinginterpreters.com",
     img: "crafting-interpreters.jpeg",
     tags: ["Computer science", "Practical"],
-    finishedDate: "Long ago",
-    comments: (
-      <>
-        <p>
-          A practical introduction to creating interpreters and compilers in
-          Java and C. I only wish that it had used pattern-matching and not the
-          visitor design pattern, but this is a language issue.
-        </p>
-        <p>
-          Aesthetic review: beautifully hand-drawn diagrams, useful sidenotes,
-          and a fantastic color palette. Clearly made with love.
-        </p>
-      </>
-    ),
+    finishedDate: "High school",
+    comments: `A practical introduction to creating interpreters and compilers in Java and C. I only wish that it had used pattern-matching and not the visitor design pattern, but this is a language issue.
+
+Aesthetic review: beautifully hand-drawn diagrams, useful sidenotes, and a fantastic color palette. Clearly made with love.`,
   },
   {
     title: "Operating Systems: Three Easy Pieces",
@@ -149,21 +96,9 @@ const nonfiction: Book[] = [
     img: "ostep.jpeg",
     tags: ["Computer science", "Theory"],
     finishedDate: null,
-    comments: (
-      <>
-        <p>
-          An amazing book about operating systems. In particularly, it's great
-          at explaining the background and design tradeoffs in virtual memory
-          and filesystems. It is also extremely digestable with short chapters
-          (51 over the course of 700 pages). Would help to have some background
-          in computer systems and C programming.
-        </p>
-        <p>
-          Aesthetic review: nicely typeset and funny in an off-beat way. I think
-          that the crux questions are pedagogically very effective.
-        </p>
-      </>
-    ),
+    comments: `An amazing book about operating systems. In particularly, it's great at explaining the background and design tradeoffs in virtual memory and filesystems. It is also extremely digestable with short chapters (51 over the course of 700 pages). Would help to have some background in computer systems and C programming.
+
+Aesthetic review: nicely typeset and funny in an off-beat way. I think that the crux questions are pedagogically very effective.`,
   },
   {
     title: "Salt, Fat, Acid, Heat",
@@ -171,25 +106,11 @@ const nonfiction: Book[] = [
     img: "sfah.jpeg",
     tags: ["Lifestyle", "Practical"],
     finishedDate: null,
-    comments: (
-      <>
-        <p>
-          Notes: <Link href="/salt-fat-acid-heat)">/salt-fat-acid-heat</Link>
-        </p>
-        <p>
-          A lot of books about cooking are overly practical: just lists upon
-          lists of recipes and ingredients, interspaced between page-size
-          spreads of delicious food. This makes it difficult to develop a mental
-          framwork for cooking. What is the purpose of vinegar and baking soda?
-          Why do you add oil to salads and cakes?
-        </p>
-        <p>
-          This books explains these critical components systematically. It's
-          helped me a lot with identifying what makes food taste good. (I also
-          immediately notice when something is undersalted.) Highly recommend.
-        </p>
-      </>
-    ),
+    comments: `Notes: [/salt-fat-acid-heat](/salt-fat-acid-heat)
+
+A lot of books about cooking are overly practical: just lists upon lists of recipes and ingredients, interspaced between page-size spreads of delicious food. This makes it difficult to develop a mental framwork for cooking. What is the purpose of vinegar and baking soda? Why do you add oil to salads and cakes?
+
+This books explains these critical components systematically. It's helped me a lot with identifying what makes food taste good. (I also immediately notice when something is undersalted.) Highly recommend.`,
   },
   {
     title: "9 Out of 10 Climbers Make the Same Mistakes",
@@ -224,22 +145,9 @@ const nonfiction: Book[] = [
     img: "ddia.jpg",
     tags: ["Computer science", "Theory"],
     finishedDate: new Date("2025-12-22"),
-    comments: (
-      <>
-        <p>
-          Notes: <Link href="/ddia">/ddia</Link>
-        </p>
-        <p>
-          DDIA is <i>the</i> most recommended computer science book out there.
-          I'm guessing that it's most helpful for entry-level developers who are
-          just getting into building complex systems. I found that as a computer
-          science <i>student,</i> the ideas were abstract and hard to
-          appreciate. It was only when I started working on{" "}
-          <Link href="/projects#bph-site">bph-site</Link> that things started to
-          click for me.
-        </p>
-      </>
-    ),
+    comments: `Notes: [/ddia](/ddia)
+
+DDIA is *the* most recommended computer science book out there. I'm guessing that it's most helpful for entry-level developers who are just getting into building complex systems. I found that as a computer science *student,* the ideas were abstract and hard to appreciate. It was only when I started working on [bph-site](/projects#bph-site) that things started to click for me.`,
   },
   {
     title: "System Design Interview",
@@ -247,35 +155,43 @@ const nonfiction: Book[] = [
     img: "system-design-interview.jpg",
     tags: ["Computer science", "Theory"],
     finishedDate: new Date("2025-12-18"),
-    comments: (
-      <>
-        <p>
-          Notes:{" "}
-          <Link href="/system-design-interview">/system-design-interview</Link>
-        </p>
-        <p>
-          Most system design books are fairly abstract. Replication,
-          partitioning, consensus—you've heard it over and over again. This book
-          actually gets into the weeds of designing something like a
-          rate-limiter or url shortener. I recommend it even if you're not
-          preparing for a systems design interview.
-        </p>
-      </>
-    ),
+    comments: `Notes: [/system-design-interview](/system-design-interview)
+
+Most system design books are fairly abstract. Replication, partitioning, consensus—you've heard it over and over again. This book actually gets into the weeds of designing something like a rate-limiter or url shortener. I recommend it even if you're not preparing for a systems design interview.`,
   },
   {
     title: "Moonwalking with Einstein",
     href: "https://www.goodreads.com/book/show/6346975-moonwalking-with-einstein",
     img: "moonwalking-with-einstein.jpg",
     tags: ["Practical"],
-    finishedDate: "Long ago",
-    comments: (
-      <p>
-        The main premise of this book is that good memory can be trained.
-        There's no magic to it. One of the most inspiring stories I've read.
-      </p>
-    ),
+    finishedDate: "High school",
+    comments: `The main premise of this book is that good memory can be trained. There's no magic to it. One of the most inspiring stories I've read.`,
   },
+];
+
+type ToReadBook = {
+  title: string;
+  author?: string;
+  href?: string;
+  notes?: string | ReactNode;
+};
+
+const toRead: ToReadBook[] = [
+  {
+    title: "The Art of Computer Programming",
+    author: "Donald Knuth",
+    href: "https://www-cs-faculty.stanford.edu/~knuth/taocp.html",
+    notes:
+      "I've been meaning to at least skim through TAOCP to get a sense of which topics I don't know about. I've also been meaning to do more programming-related mathematics, and also think a bit more deeply about how algorithms are implemented at a low level. Here are some interesting reflections on reading TAOCP: [\\[1\\]](https://commandlinefanatic.com/cgi-bin/showarticle.cgi?article=art055)[\\[2\\]](https://commandlinefanatic.com/cgi-bin/showarticle.cgi?article=art063)[\\[3\\]](https://commandlinefanatic.com/cgi-bin/showarticle.cgi?article=art070)",
+  },
+  {
+    title: "The Art of Insight in Science and Engineering",
+    author: "Sanjoy Mahajan",
+    href: "https://direct.mit.edu/books/oa-monograph/5345/The-Art-of-Insight-in-Science-and",
+    notes: "I have also wanted to get better at making approximations.",
+  },
+
+  // Add books here, e.g. { title: "Book Title", author: "Author Name", href: "https://...", notes: "Why I want to read it" },
 ];
 
 export default function Nonfiction() {
@@ -294,11 +210,7 @@ export default function Nonfiction() {
   return (
     <div>
       <p>
-        These are some of my favorite pieces of nonfiction. They are somewhat
-        biased toward computer science and sports science.
-      </p>
-      <p>
-        Check out my <Link href="/nonfiction">fiction shelf</Link> for my other
+        See my <Link href="/nonfiction">fiction shelf</Link> for my other
         recommendations.
       </p>
       <div className="pb-4">
@@ -418,24 +330,48 @@ export default function Nonfiction() {
                     ))}
                 </div>
                 {/* Comments */}
-                {item.comments &&
-                  (typeof item.comments === "string" ? (
-                    <div
-                      key={i}
-                      className="text-neutral-600 text-sm mb-0.5"
-                      dangerouslySetInnerHTML={{
-                        __html: md.render(item.comments),
-                      }}
-                    />
-                  ) : (
-                    <div key={i} className="text-neutral-600 text-sm mb-0.5">
-                      {item.comments}
-                    </div>
-                  ))}
+                {item.comments && (
+                  <div
+                    className="text-neutral-600 text-sm mb-0.5"
+                    dangerouslySetInnerHTML={{
+                      __html: md.render(item.comments),
+                    }}
+                  />
+                )}
               </div>
             </div>
           ))}
       </div>
+      {toRead.length > 0 && (
+        <div className="pb-4">
+          <p className="font-medium pb-1">To Read</p>
+          <ul className="list-disc list-outside pl-5 text-sm">
+            {toRead.map((book, i) => (
+              <li key={i}>
+                {book.href ? (
+                  <Link href={book.href}>{book.title}</Link>
+                ) : (
+                  book.title
+                )}
+                {book.author && (
+                  <span className="text-neutral-600"> by {book.author}</span>
+                )}
+                {book.notes &&
+                  (typeof book.notes === "string" ? (
+                    <div
+                      className="text-neutral-600 mb-0.5"
+                      dangerouslySetInnerHTML={{
+                        __html: md.render(book.notes),
+                      }}
+                    />
+                  ) : (
+                    <div className="text-neutral-600 mb-0.5">{book.notes}</div>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

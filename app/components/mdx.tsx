@@ -104,7 +104,33 @@ function createHeading(level) {
   return Heading;
 }
 
+// remark-gfm is not used, so render "[ ]" and "[x]" list items as checkboxes.
+function ListItem({ children, ...props }) {
+  const items = React.Children.toArray(children);
+  const first = items[0];
+  const match =
+    typeof first === "string" ? first.match(/^\[( |x)\]\s+/i) : null;
+  if (!match) return <li {...props}>{children}</li>;
+  return (
+    <li
+      {...props}
+      className="task-list-item"
+      style={{ listStyle: "none", marginLeft: "-1.5rem" }}
+    >
+      <input
+        type="checkbox"
+        checked={match[1] !== " "}
+        disabled
+        readOnly
+        style={{ marginRight: "0.5rem" }}
+      />
+      {[(first as string).slice(match[0].length), ...items.slice(1)]}
+    </li>
+  );
+}
+
 let components = {
+  li: ListItem,
   h1: createHeading(1),
   h2: createHeading(2),
   h3: createHeading(3),
