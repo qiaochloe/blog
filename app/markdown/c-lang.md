@@ -3,8 +3,7 @@ title: A Tour Through C
 summary: Syntax • Project Structure • Debugging • C++
 publishedAt: "2025-03-22"
 updatedAt: "2026-09-20"
-tags:
-  - "notes"
+kind: topic
 todo: "union, goto"
 ---
 

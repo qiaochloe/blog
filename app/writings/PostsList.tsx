@@ -19,35 +19,53 @@ type PostsListProps = {
 };
 
 // Tags
-type Tag = "hobby" | "advice" | "reflection" | "notes";
-const defaultTags: Tag[] = ["hobby", "advice", "reflection", "notes"];
+type Tag = "hobby" | "advice" | "reflection" | "course" | "book" | "topic";
+const defaultTags: Tag[] = ["hobby", "advice", "reflection"];
+const noteTags: Tag[] = ["course", "book", "topic"];
+
+const tagLabel: Record<Tag, string> = {
+  hobby: "Hobby",
+  advice: "Advice",
+  reflection: "Reflection",
+  course: "Course",
+  book: "Book",
+  topic: "Topic",
+};
 
 const tagTextColor: Record<Tag, string> = {
   hobby: "text-tuscan-sun-800",
   advice: "text-maximum-blue-800",
   reflection: "text-sap-green-800",
-  notes: "text-slate-blue-800",
+  course: "text-slate-blue-800",
+  book: "text-new-york-pink-800",
+  topic: "text-tangerine-800",
 };
 
 const tagBGColor: Record<Tag, string> = {
   hobby: "bg-tuscan-sun-100",
   advice: "bg-maximum-blue-100",
   reflection: "bg-sap-green-100",
-  notes: "bg-slate-blue-100",
+  course: "bg-slate-blue-100",
+  book: "bg-new-york-pink-100",
+  topic: "bg-tangerine-100",
 };
 
 const tagDotColor: Record<Tag, string> = {
   hobby: "bg-tuscan-sun-300",
   advice: "bg-maximum-blue-300",
   reflection: "bg-sap-green-300",
-  notes: "bg-slate-blue-300",
+  course: "bg-slate-blue-300",
+  book: "bg-new-york-pink-300",
+  topic: "bg-tangerine-300",
 };
 
 const tagStarColor: Record<Tag, string> = {
   hobby: "text-tuscan-sun-300",
   advice: "text-maximum-blue-300",
   reflection: "text-sap-green-300",
-  notes: "text-slate-blue-300",
+  course: "text-slate-blue-300",
+  book: "text-new-york-pink-300",
+  topic: "text-tangerine-300",
 };
 
 export function PostsList({ allPosts }: PostsListProps) {
@@ -100,7 +118,7 @@ export function PostsList({ allPosts }: PostsListProps) {
 
   return (
     <div className="w-full">
-      <div className="flex justify-between pt-2 pb-4 align-bottom gap-x-2">
+      <div className="flex justify-between pt-2 pb-1 align-bottom gap-x-2">
         <div className="flex flex-wrap">
           {defaultTags.map((tag: Tag) => (
             <button
@@ -110,7 +128,7 @@ export function PostsList({ allPosts }: PostsListProps) {
               } text-sm font-medium m-1 first:ml-0 px-2.5 py-0.5 rounded-full cursor-pointer`}
               onClick={() => toggleTag(tag)}
             >
-              {tag.charAt(0).toUpperCase() + tag.slice(1)}
+              {tagLabel[tag]}
             </button>
           ))}
         </div>
@@ -124,6 +142,19 @@ export function PostsList({ allPosts }: PostsListProps) {
             <Calendar className="size-4" />
           )}
         </div>
+      </div>
+      <div className="flex flex-wrap pb-4">
+        {noteTags.map((tag: Tag) => (
+          <button
+            key={tag}
+            className={`${tagBGColor[tag]} ${tagTextColor[tag]} border-2 ${
+              selectedTag === tag ? "border-current" : "border-transparent"
+            } text-sm font-medium m-1 first:ml-0 px-2.5 py-0.5 rounded-full cursor-pointer`}
+            onClick={() => toggleTag(tag)}
+          >
+            {tagLabel[tag]}
+          </button>
+        ))}
       </div>
 
       {pinnedPosts.length > 0 && (

@@ -6,7 +6,7 @@ import { TocPortal } from "app/components/TocPortal";
 import { Sidenotes } from "app/components/Sidenotes";
 import { MobileFootnotes } from "app/components/MobileFootnotes";
 import { PrintView } from "app/components/PrintView";
-import { getPosts } from "app/posts";
+import { getPostsWithDrafts } from "app/posts";
 import { formatDate } from "app/utils";
 import { preprocessGfmTables } from "app/utils/gfm-tables";
 import { preprocessFootnotes } from "app/utils/footnotes";
@@ -18,7 +18,7 @@ import MarkdownIt from "markdown-it";
 // This page is just for generating the markdown files in the `app/markdown` directory.
 
 export async function generateStaticParams() {
-  let posts = getPosts();
+  let posts = getPostsWithDrafts();
 
   return posts.map((post) => ({
     slug: post.slug,
@@ -27,7 +27,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPosts().find((post) => post.slug === slug);
+  const post = getPostsWithDrafts().find((post) => post.slug === slug);
   if (!post) return {};
 
   const title = post.data.title ?? post.slug ?? "Untitled";
@@ -38,6 +38,7 @@ export async function generateMetadata({ params }): Promise<Metadata> {
   return {
     title,
     description,
+    ...(post.draft && { robots: { index: false } }),
     openGraph: {
       title,
       description,
@@ -67,7 +68,7 @@ export default async function Page({
   const md = new MarkdownIt();
 
   const { slug } = await params;
-  let post = getPosts().find((post) => post.slug === slug);
+  let post = getPostsWithDrafts().find((post) => post.slug === slug);
 
   if (!post) {
     notFound();
@@ -80,7 +81,7 @@ export default async function Page({
   const processedContent = preprocessFootnotes(
     preprocessHighlightMarker(preprocessGfmTables(post.content)),
   );
-  const isNotes = post.data.tags?.includes("notes");
+  const isNotes = Boolean(post.data.kind);
 
   const headerContent = (
     <>

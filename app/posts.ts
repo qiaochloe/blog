@@ -7,6 +7,7 @@ type Frontmatter = {
   publishedAt?: Date;
   updatedAt?: Date;
   tags?: string[];
+  kind?: "course" | "book" | "topic";
   pinned?: boolean;
 };
 
@@ -14,6 +15,7 @@ type Post = {
   data: Frontmatter;
   slug: string;
   content: string;
+  draft: boolean;
 };
 
 // Importing through Turbopack puts the files in the module graph,
@@ -23,7 +25,16 @@ const files = import.meta.glob("./markdown/*.{md,mdx}", {
   eager: true,
 }) as Record<string, { default: string }>;
 
-function getMDXData(): Post[] {
+// Drafts are rendered at their own URL but left out of every list.
+const draftFiles = import.meta.glob("./markdown/drafts/*.{md,mdx}", {
+  query: "?raw",
+  eager: true,
+}) as Record<string, { default: string }>;
+
+function getMDXData(
+  files: Record<string, { default: string }>,
+  draft: boolean,
+): Post[] {
   const fileData = Object.entries(files).map(([fileName, mod]) => {
     const { data, content } = matter(mod.default);
     const frontmatter = data as Frontmatter;
@@ -53,6 +64,7 @@ function getMDXData(): Post[] {
       },
       slug,
       content,
+      draft,
     };
   });
 
@@ -60,5 +72,10 @@ function getMDXData(): Post[] {
 }
 
 export function getPosts(): Post[] {
-  return getMDXData();
+  return getMDXData(files, false);
+}
+
+// Published posts plus drafts, for rendering pages only.
+export function getPostsWithDrafts(): Post[] {
+  return [...getPosts(), ...getMDXData(draftFiles, true)];
 }

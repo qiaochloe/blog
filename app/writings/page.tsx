@@ -23,7 +23,17 @@ const externalLinks: Post[] = [
 ];
 
 export default function Page() {
-  const allPosts = [...getPosts(), ...externalLinks];
+  // Notes show up in the list under a tag for their kind.
+  const posts = getPosts().map((post) => ({
+    ...post,
+    data: {
+      ...post.data,
+      tags: post.data.kind
+        ? [...(post.data.tags ?? []), post.data.kind]
+        : post.data.tags,
+    },
+  }));
+  const allPosts = [...posts, ...externalLinks];
 
   return (
     <section className="px-2">

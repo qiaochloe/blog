@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MarkdownIt from "markdown-it";
 import { ChevronRight } from "lucide-react";
 import { getPosts } from "app/posts";
 import { formatDate } from "app/utils";
@@ -8,6 +9,7 @@ const moreLink =
 const chevron = "transition-transform group-hover:translate-x-0.5";
 
 export default function Page() {
+  const md = new MarkdownIt();
   const posts = getPosts()
     .map((post) => ({
       ...post,
@@ -50,9 +52,12 @@ export default function Page() {
       {posts.map((post) => (
         <div key={post.slug} className="flex justify-between gap-x-4 pb-1">
           <Link href={`/${post.slug}`}>
-            <span className="text-neutral-900 font-medium tracking-tight hover:underline">
-              {post.data.title ?? post.slug}
-            </span>
+            <span
+              className="text-neutral-900 font-medium tracking-tight hover:underline"
+              dangerouslySetInnerHTML={{
+                __html: md.renderInline(post.data.title ?? post.slug),
+              }}
+            />
           </Link>
           <span className="text-neutral-500 tracking-tight text-sm shrink-0">
             {formatDate(post.recentDate!)}
