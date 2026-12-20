@@ -1,10 +1,10 @@
 ---
 title: "Operating Systems Notes"
-summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation System Calls • Virtual Memory • Persistent Storage • Miscellaneous"
+summary: "Booting • I/O Devices • Program Loaders • Processes • Display • Privilege Separation and System Calls • Virtual Memory • File Systems • Miscellaneous"
 publishedAt: 2026-09-16
-updatedAt: 2026-12-07
+updatedAt: 2026-12-20
 kind: course
-todo: add notes about ARM64 instructions, SPSR layout (https://csci1670.github.io/notes/l06/)
+todo: add notes about ARM64 instructions, SPSR layout (https://csci1670.github.io/notes/l06/), pinned memory, private vs. shared mappings, hugepages, tlb shootdown, NUMA
 ---
 
 ## Booting
@@ -512,13 +512,40 @@ When we make a syscall, we want to continue using the process pagetable (instead
 
 ### Virtual Memory Optimizations
 
-You might be thinking that mapping the entire physical address will make the pagetable very large. ==Demand paging== is a technique to reduce physical page allocation and pagetable size. The kernel keep track of what virtual addresses should be logically mapped in a separate data structure.[^vma] When there is a page fault, physical pages are lazily assigned, and the kernel installs the actual mappings in the pagetable.
+You might be thinking that mapping the entire physical address will make the pagetable very large. ==Demand paging== is a technique to reduce physical page allocation and pagetable size. 
+
+The kernel keep track of what virtual addresses should be logically mapped in a separate data structure called the ==virtual memory area== (VMA). When there is a page fault, physical pages are lazily assigned, and the kernel installs the actual mappings in the pagetable.
+
+<Extra title="How to implement a stack"> 
+
+To efficiently allow a process to grow the stack, we use demand paging. To avoid the stack from growing arbitrarily, stacks often have a maximum size which limit the stack VMA.
+
+It is also common to also have a *guard page* just below the stack's VMA to report stack overflow.
+
+</Extra>
+
+<Extra title="How to implement a heap">
+
+Operating systems implement the system calls for requesting memory. On Unix, `brk` grows or shrinks the heap by moving the top of the heap, and `mmap` maps a new region of virtual memory into the process, backed by either a file or fresh zeroed pages. 
+
+Each region in the VMA is either anonymous or file-backed:
+- Anonymous memory is allocated using `brk` or `mmap` with the `MAP_ANONYMOUS` flag. This backs a process's heap and stack.
+- File-backed memory is backed by a file. It's created by calling `mmap` and passing a fd to it.
+
+The C standard library manages heap memory itself. `malloc` and `free` are ordinary library functions, not system calls. They request large chunks from the OS, store metadata about each block, and hand it out the process. This helps it manage external fragmentation. Because the allocator is just library code, it can be replaced with another implementation such as jemalloc or tcmalloc.
+
+</Extra>
 
 ==Copy-on-write== allows multiple processes to share a physical page, even if they can all write to the page. First, all pages are marked as read-only. If the process tries to write to the read-only page, a page fault will occur. Then kernel copies the page to a new physical page, and remap the virtual address to a new, writable physical page. 
 
-[^vma]: In Linux, this data structure is called the virtual memory area (VMA).
-
 ==Swap== is a technique where we write pages to disk and unmap in pagetable when we are out of physical RAM. When the process tries to access the page again, there is a page fault and the kernel loads it back into RAM. If this evicts another page, this is called thrashing.
+
+From the perspective of the process, to improve memory performance, we want to keep the *working set* of active pages low.
+- If the working set fits in the TLB, then there are less cache misses and page walks.
+- If the working set fits inside of physical RAM, then the kernel doesn't need to swap pages. 
+
+**References**:
+- [Virtual Memory From First Principles](https://blog.codingconfessions.com/p/virtual-memory) is a decent Substack post that overviews a lot of different methods. I have found a few issues though: (1) the guard page does not generally protect against a corrupt stack pointer, and (2) `malloc` is not a system call, so there is no parallelism between `malloc` and `mmap`.
 
 ### Direct Memory Access
 
@@ -536,7 +563,9 @@ The hardware keeps the cores' data caches coherent with each other. However, it 
 - The point of coherency (PoC) refers to the point where every observer of memory sees the same data. This may be at some cache level or only RAM itself.
 - The point of unification (PoU) refers to the point where a core's instructions, data, and page table walks see the same copy of data.
 
-## Persistent Storage
+### File Systems
+
+### Persistent Storage
 
 A ==hard disk drive== (HDD) is a bunch of magnetizable platters on top of each other. A read-write head lies on top of the platter and either magnetizes it (write) or reads off of it.
 
@@ -544,7 +573,7 @@ Modern computers most likely use ==solid-state drive== (SSD). A SSD is a grid of
 
 Both HDD and SSD are called ==block devices==. A block device is split into sectors (512 bytes). A file system defines blocks (>= sector) so that we only read and write into storage in blocks. 
 
-### File systems
+### Blocks
 
 The first sector on a disk is a ==master boot record== (MBR), which may also contain bootloader code. The sectors contains a disk partition table which describes out the disk is partitioned across different file systems.
 
