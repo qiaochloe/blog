@@ -134,8 +134,25 @@ pre code.hljs {
 
 /* CONTENT for pages like home and projects */
 
-.content a:not(.anchor) {
+.content > p a:not(.anchor),
+.content .content a:not(.anchor) {
   @apply text-tangerine-700 hover:underline hover:text-tangerine-900 decoration-tangerine-300 underline-offset-2 decoration-[0.1em];
+}
+
+.content > h1 {
+  @apply text-2xl font-semibold tracking-tight mb-4;
+}
+
+.content.home > h1 {
+  @apply text-3xl;
+}
+
+.content > h2 {
+  @apply mt-10 mb-3 text-lg font-semibold tracking-tight;
+}
+
+.content > p:not(:last-child) {
+  @apply mb-4;
 }
 
 /* PROSE */
