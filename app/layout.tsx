@@ -1,8 +1,8 @@
 import "./global.css";
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
-import { Navbar } from "./components/nav";
-import Footer from "./components/footer";
+import { Navbar } from "./components/Nav";
+import Footer from "./components/Footer";
 import { MaxWidthWrapper } from "./components/MaxWidthWrapper";
 import { PostPageLayout } from "./components/PostPageLayout";
 import { baseUrl } from "./sitemap";

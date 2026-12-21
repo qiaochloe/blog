@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { formatDate } from "app/utils";
+import { formatDate } from "app/utils/format";
 import Link from "next/link";
 import MarkdownIt from "markdown-it";
 import { ExternalLink, Calendar, ArrowDownAZ, Star } from "lucide-react";

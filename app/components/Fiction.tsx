@@ -4,7 +4,7 @@ import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { ModalImage } from "./ModalImage";
 import MarkdownIt from "markdown-it";
-import { formatDate } from "app/utils";
+import { formatDate } from "app/utils/format";
 
 const tags = [
   "Novel",

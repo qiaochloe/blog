@@ -3,7 +3,7 @@ import MarkdownIt from "markdown-it";
 import { ChevronRight } from "lucide-react";
 import { Suspense } from "react";
 import { getPosts } from "app/posts";
-import { formatDate } from "app/utils";
+import { formatDate } from "app/utils/format";
 import { Post, PostsList } from "app/writings/PostsList";
 import { projects } from "app/eibut/data";
 import ProjectList from "app/eibut/ProjectList";

@@ -16,7 +16,7 @@ Requests that reach the origin are handled by a **load balancer**, which distrib
 
 To fulfill a request, application servers may query a database, cache, or other backend services before returning a response to the client.
 
-![Web architecture](/system-design/web-architecture.jpeg)
+![Web architecture](/system-design-interview/web-architecture.jpeg)
 
 Application servers may also use a **message queue** to offload tasks to background workers. A message queue enables asynchronous communication by decoupling task producers from consumers, allowing each to scale independently. In production, queues are typically backed by a durable broker, such as Redis, RabbitMQ, or Kafka, that manages message storage, delivery, and coordination between workers.
 
@@ -47,23 +47,23 @@ Rate limiting algorithms include:
 
 In the **token bucket** design, tokens are added to a bucket at a fixed rate. Each request consumes a token. If the bucket is empty, requests are denied. This allows for bursts of traffic if tokens are available.
 
-![Token bucket](/system-design/token-bucket.png)
+![Token bucket](/system-design-interview/token-bucket.png)
 
 In the **leaky bucket** design, requests are added to the bucket and processed at a fixed rate. If the bucket is full, incoming requests are denied. This enforces a constant output rate.
 
-![Leaky bucket](/system-design/leaky-bucket.png)
+![Leaky bucket](/system-design-interview/leaky-bucket.png)
 
 In the **fixed window counter** design, the number of requests is counted within fixed time windows (e.g., per minute). If the count exceeds the limit, further requests are denied until the next window. This can lead to bursts of traffic at the edges of windows.
 
-![Fixed window counter](/system-design/fixed-window-counter.png)
+![Fixed window counter](/system-design-interview/fixed-window-counter.png)
 
 In the **sliding window log** design, each request is timestamped and stored in a log. To check the rate limit, the log is scanned to count requests within the sliding time window. This provides accurate rate limiting but can be memory-intensive.
 
-![Sliding window log](/system-design/sliding-window-log.png)
+![Sliding window log](/system-design-interview/sliding-window-log.png)
 
 In the **sliding window counter** algorithm, the time window is divided into smaller intervals. Each interval maintains a count of requests. To check the rate limit, counts from the relevant intervals are summed. This reduces memory usage compared to the sliding window log.
 
-![Sliding window counter](/system-design/sliding-window-counter.png)
+![Sliding window counter](/system-design-interview/sliding-window-counter.png)
 
 ### Rate Limiting Architecture
 

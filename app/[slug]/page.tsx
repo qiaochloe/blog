@@ -1,13 +1,13 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CustomMDX } from "app/components/mdx";
+import { CustomMDX } from "app/components/Mdx";
 import { TableOfContents } from "app/components/TableOfContents";
 import { TocPortal } from "app/components/TocPortal";
 import { Sidenotes } from "app/components/Sidenotes";
 import { MobileFootnotes } from "app/components/MobileFootnotes";
 import { PrintView } from "app/components/PrintView";
 import { getPostsWithDrafts } from "app/posts";
-import { formatDate } from "app/utils";
+import { formatDate } from "app/utils/format";
 import { preprocessGfmTables } from "app/utils/gfm-tables";
 import { preprocessFootnotes } from "app/utils/footnotes";
 import { preprocessHighlightMarker } from "app/utils/highlight-marker";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import MarkdownIt from "markdown-it";
 import { ModalImage } from "./ModalImage";
 import { ReactNode, useState } from "react";
-import { formatDate } from "app/utils";
+import { formatDate } from "app/utils/format";
 
 const tags = [
   "Computer science",

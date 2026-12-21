@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { CustomMDX } from "app/components/mdx";
+import { CustomMDX } from "app/components/Mdx";
 import PageParts from "app/components/PageParts";
 
 // Renders app/pages/<name>.mdx as a whole page.
