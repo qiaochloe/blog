@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { BackToTopButton } from "app/components/BackToTopButton";
 
-const NARROW_PATHS = new Set(["writings", "now", "rss", "projects"]);
+const NARROW_PATHS = new Set(["writings", "now", "rss", "projects", "review"]);
 const TOC_PORTAL_ID = "toc-portal";
 const SIDENOTES_PORTAL_ID = "sidenotes-portal";
 

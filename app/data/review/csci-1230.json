@@ -1,0 +1,338 @@
+[
+  {
+    "id": "gfx-phong-1",
+    "topic": "Phong illumination",
+    "note": "csci-1230",
+    "question": "Why does the Phong model include an ambient term that does not depend on any light's position?",
+    "answer": "Real scenes receive indirect light bounced off other objects, which is too costly to simulate. The ambient term stands in for it with a constant that lights all surfaces equally. Without it, surfaces facing away from every light would be completely black.",
+    "points": [
+      "Indirect light is costly to simulate",
+      "Ambient is a constant approximation",
+      "Unlit surfaces would otherwise be black"
+    ]
+  },
+  {
+    "id": "gfx-whitted-1",
+    "topic": "Whitted raytracing",
+    "note": "csci-1230",
+    "question": "Why can Phong illumination alone not produce shadows, and how do shadow rays fix this?",
+    "answer": "Phong lighting evaluates each light using only the local surface normal, view, and light direction, so it never checks what lies between the point and the light. A shadow ray from the point toward the light tests for any blocking object. If one blocks it, the light's diffuse and specular contributions are dropped.",
+    "points": [
+      "Phong is purely local",
+      "Shadow ray checks for occluders",
+      "Blocked light loses diffuse and specular terms"
+    ]
+  },
+  {
+    "id": "gfx-normal-1",
+    "topic": "Surface normals",
+    "note": "csci-1230",
+    "question": "Why can a normal vector not be transformed by the same matrix used to transform the object's points?",
+    "answer": "Normals must stay perpendicular to the surface. Under non uniform scaling, the surface is stretched, but a normal transformed the same way would lean away from perpendicular. The correct transform is the inverse transpose of the matrix, which scales the normal in the opposite sense of the surface.",
+    "points": [
+      "Normals must remain perpendicular",
+      "Non uniform scale breaks perpendicularity",
+      "Use the inverse transpose"
+    ]
+  },
+  {
+    "id": "gfx-spatial-1",
+    "topic": "Spatial data structures",
+    "note": "csci-1230",
+    "question": "Why does a bounding volume speed up raytracing even though it adds an extra intersection test?",
+    "answer": "The bounding volume is much cheaper to test than the complex object inside it. If the ray misses the volume, it must miss the object, so the expensive test is skipped. Most rays miss most objects, so the savings dominate.",
+    "points": [
+      "Bounding test is cheap",
+      "Miss on volume implies miss on object",
+      "Most rays miss most objects"
+    ]
+  },
+  {
+    "id": "gfx-alias-1",
+    "topic": "Antialiasing",
+    "note": "csci-1230",
+    "question": "Why does undersampling a high frequency signal produce a low frequency pattern instead of just losing detail?",
+    "answer": "With too few samples, a fast oscillation lands on the same sample values that a slower oscillation would produce. The reconstruction cannot tell them apart and shows the slower one. Detail does not just vanish, it is misrepresented as a false lower frequency.",
+    "points": [
+      "Too few samples per cycle",
+      "High frequency matches a low frequency on the samples",
+      "Result is a false pattern"
+    ]
+  },
+  {
+    "id": "gfx-realtime-1",
+    "topic": "Real-time pipeline",
+    "note": "csci-1230",
+    "question": "How does the loop order of the real-time pipeline differ from raytracing, and what does this buy?",
+    "answer": "Raytracing loops over pixels and finds the primitives each ray hits. The real-time pipeline loops over primitives and finds the pixels each covers. Each primitive and pixel can then be processed independently, which suits parallel hardware, at the cost of less natural global lighting effects.",
+    "points": [
+      "Raytracing is pixel outer, rasterization is primitive outer",
+      "Independent work allows parallelism",
+      "Global lighting effects are harder"
+    ]
+  },
+  {
+    "id": "gfx-post-1",
+    "topic": "Post-processing",
+    "note": "csci-1230",
+    "question": "Why are effects like bloom and outlines done as post processing instead of during geometry rendering?",
+    "answer": "They depend on neighboring pixels or the finished image, such as blurring bright regions or finding depth edges. A shader running on geometry only sees one fragment at a time. Rendering the scene to a texture first lets a fullscreen pass sample any pixel.",
+    "points": [
+      "Effects need neighboring pixels",
+      "Geometry shaders see one fragment",
+      "Render to texture then process fullscreen"
+    ]
+  },
+  {
+    "id": "gfx-primary-1",
+    "topic": "Primary rays",
+    "note": "csci-1230",
+    "question": "Why does computing a primary ray direction require the inverse view matrix?",
+    "answer": "The pixel's point on the view plane is known in camera space, but the scene lives in world space. The inverse view matrix moves that point into world space. The direction is then that point minus the camera position in world space.",
+    "points": [
+      "Pixel point is in camera space",
+      "Scene is in world space",
+      "Inverse view maps between them"
+    ]
+  },
+  {
+    "id": "gfx-phong-2",
+    "topic": "Phong illumination",
+    "note": "csci-1230",
+    "question": "Why does the diffuse term scale with the dot product of the surface normal and the direction to the light?",
+    "answer": "A beam of light spreads over a larger area as the surface tilts away from it, so each point receives less light. The cosine of the angle between normal and light direction measures this tilt. Lambertian surfaces scatter equally in all directions, so the viewer position does not matter.",
+    "points": [
+      "Tilted surfaces receive less light per area",
+      "Cosine of the angle gives the falloff",
+      "Diffuse is independent of the viewer"
+    ]
+  },
+  {
+    "id": "gfx-whitted-2",
+    "topic": "Whitted raytracing",
+    "note": "csci-1230",
+    "question": "Why must a shadow ray start slightly offset from the surface it leaves?",
+    "answer": "Numerical error can make the ray hit its own starting surface at a t value near zero. The point would then shadow itself and appear speckled. Moving the start slightly along the normal avoids this self intersection.",
+    "points": [
+      "Ray can hit its own surface at t near 0",
+      "This causes false self shadowing",
+      "Offset along the normal avoids it"
+    ]
+  },
+  {
+    "id": "gfx-normal-2",
+    "topic": "Surface normals",
+    "note": "csci-1230",
+    "question": "Why must a shading normal be flipped when it points away from the viewer?",
+    "answer": "Lighting terms use dot products with the normal, so a normal facing away from the eye lights the surface as if seen from behind. Flipping it makes the surface lit consistently from the side that is visible. The check is the sign of the dot product between normal and view direction.",
+    "points": [
+      "Dot products depend on normal orientation",
+      "Back facing normal lights incorrectly",
+      "Flip when dot with view is negative"
+    ]
+  },
+  {
+    "id": "gfx-spatial-2",
+    "topic": "Spatial data structures",
+    "note": "csci-1230",
+    "question": "Why does a hierarchy of bounding volumes reduce the cost per ray from linear to roughly logarithmic in the number of objects?",
+    "answer": "A ray that misses a parent volume skips every object under it in one test. A ray that hits only descends into the children it touches. With a balanced tree, each level discards a large share of the remaining objects.",
+    "points": [
+      "Missing a parent skips its whole subtree",
+      "Only hit children are explored",
+      "Balanced tree halves work each level"
+    ]
+  },
+  {
+    "id": "gfx-alias-2",
+    "topic": "Antialiasing",
+    "note": "csci-1230",
+    "question": "According to the Nyquist limit, what are the two ways to avoid aliasing, and how do they differ?",
+    "answer": "We can raise the sampling rate above twice the highest frequency, which is supersampling. Or we can lower the highest frequency in the signal below what our rate supports, which is prefiltering. The first adds samples while the second removes detail before sampling.",
+    "points": [
+      "Sample above twice the highest frequency",
+      "Or remove high frequencies first",
+      "Supersampling adds samples while prefiltering blurs"
+    ]
+  },
+  {
+    "id": "gfx-realtime-2",
+    "topic": "Real-time pipeline",
+    "note": "csci-1230",
+    "question": "Why must clipping happen after the projection matrix but before the perspective divide?",
+    "answer": "The view volume is a simple box in clip space only after projection. Dividing by w is only meaningful for points in front of the camera, so points behind or near the camera would give wrong coordinates. Clipping first removes those points.",
+    "points": [
+      "Clip space makes the volume a simple box",
+      "Divide is invalid for points behind the camera",
+      "Clip before dividing to remove them"
+    ]
+  },
+  {
+    "id": "gfx-post-2",
+    "topic": "Post-processing",
+    "note": "csci-1230",
+    "question": "Why does a multi pass blur need two textures that are swapped between passes?",
+    "answer": "A pass cannot read from and write to the same texture at once. Each blur pass reads the previous result and writes a new image, so the two textures alternate roles. This is called ping pong rendering.",
+    "points": [
+      "Cannot read and write the same texture",
+      "Each pass reads previous output",
+      "Two textures alternate roles"
+    ]
+  },
+  {
+    "id": "gfx-primary-2",
+    "topic": "Primary rays",
+    "note": "csci-1230",
+    "question": "Why is a primary ray distinguished from a secondary ray?",
+    "answer": "A primary ray starts at the camera and decides which surface is visible in a pixel. A secondary ray starts at a surface hit point and gathers lighting information such as shadows and reflections. So primary rays answer what is seen, and secondary rays answer what color it is.",
+    "points": [
+      "Primary rays start at the camera for visibility",
+      "Secondary rays start at hit points",
+      "Secondary rays compute light effects"
+    ]
+  },
+  {
+    "id": "gfx-phong-3",
+    "topic": "Phong illumination",
+    "note": "csci-1230",
+    "question": "Why does the specular term depend on the viewer direction while the diffuse term does not?",
+    "answer": "Shiny surfaces scatter light tightly around the mirror reflection direction. The highlight is only visible when the eye lies near that direction, so the term uses the angle between the reflected ray and the view vector. Diffuse surfaces scatter equally in all directions, so the view does not change what is seen.",
+    "points": [
+      "Specular light concentrates around the reflected direction",
+      "Highlight is visible only near that direction",
+      "Diffuse scatters equally so view is irrelevant"
+    ]
+  },
+  {
+    "id": "gfx-whitted-3",
+    "topic": "Whitted raytracing",
+    "note": "csci-1230",
+    "question": "How does Whitted raytracing capture mirror reflections, and why must the recursion be limited?",
+    "answer": "At a reflective hit point, it traces a new ray in the reflected direction and adds the returned color scaled by a material coefficient. That ray can hit another reflective surface and spawn more rays, such as between two facing mirrors. We stop at a maximum depth or when the contribution is negligible so the recursion terminates.",
+    "points": [
+      "Recursive ray along reflected direction",
+      "Returned color scaled by a coefficient",
+      "Depth limit or negligible contribution stops recursion"
+    ]
+  },
+  {
+    "id": "gfx-normal-3",
+    "topic": "Surface normals",
+    "note": "csci-1230",
+    "question": "Why does the raytracer use the gradient of an implicit surface function to compute a normal?",
+    "answer": "The gradient of f points in the direction where f increases fastest, which is perpendicular to the level set f equals zero that forms the surface. So at any surface point, the gradient gives the normal without needing a separate formula for each shape.",
+    "points": [
+      "Gradient is perpendicular to the level set",
+      "The surface is a level set of f",
+      "Works generically across implicit shapes"
+    ]
+  },
+  {
+    "id": "gfx-spatial-3",
+    "topic": "Spatial data structures",
+    "note": "csci-1230",
+    "question": "Why does a uniform grid build faster than a BVH or kd-tree, and when does it trace slowly?",
+    "answer": "Cells are fixed in size, so each object is simply placed into the cells it overlaps with no splitting decisions. When objects cluster, many cells are empty and a few are crowded, so rays waste steps through empty cells or test many objects in crowded ones.",
+    "points": [
+      "Fixed cells need no splitting decisions",
+      "Clustered scenes give uneven cells",
+      "Empty or crowded cells waste work"
+    ]
+  },
+  {
+    "id": "gfx-alias-3",
+    "topic": "Antialiasing",
+    "note": "csci-1230",
+    "question": "Why do renderers supersample geometry edges but prefilter textures?",
+    "answer": "An edge is a discontinuity with unbounded frequency and its position is unknown until rendering, so it cannot be filtered ahead of time. A texture is fully known before rendering, so it can be blurred in advance, for example into mipmaps.",
+    "points": [
+      "Edges have unknown position and unbounded frequency",
+      "Textures are known in advance",
+      "So textures can be prefiltered"
+    ]
+  },
+  {
+    "id": "gfx-realtime-3",
+    "topic": "Real-time pipeline",
+    "note": "csci-1230",
+    "question": "Why is the depth buffer value not the distance from the camera, and what must post processing do to use it?",
+    "answer": "The perspective projection and divide map depth nonlinearly into zero to one, giving more precision near the camera. To recover view space distance, a pass maps the value back to normalized device coordinates and inverts the projection using the near and far planes.",
+    "points": [
+      "Depth is nonlinear after the perspective divide",
+      "Precision concentrates near the camera",
+      "Invert the projection to get distance"
+    ]
+  },
+  {
+    "id": "gfx-post-3",
+    "topic": "Post-processing",
+    "note": "csci-1230",
+    "question": "Why do post processing passes need to skip pixels where the depth buffer still holds its cleared value?",
+    "answer": "Those pixels had nothing drawn, so the value does not describe a surface. Using it would create fake edges or distances for the background. Skipping them leaves the background unaffected.",
+    "points": [
+      "Cleared depth means no surface",
+      "Using it makes false edges",
+      "Skip to leave background alone"
+    ]
+  },
+  {
+    "id": "gfx-primary-3",
+    "topic": "Primary rays",
+    "note": "csci-1230",
+    "question": "Why does the raytracing cost scale with the number of pixels times the number of objects in the naive approach?",
+    "answer": "Each pixel sends a ray, and each ray is tested against every object to find the nearest hit. That gives pixels times objects tests. Spatial data structures attack the object factor.",
+    "points": [
+      "One ray per pixel",
+      "Each ray tests every object",
+      "Data structures reduce the object factor"
+    ]
+  },
+  {
+    "id": "gfx-phong-4",
+    "topic": "Phong illumination",
+    "note": "csci-1230",
+    "question": "In the Phong model, what happens to a highlight when the shininess exponent increases, and why?",
+    "answer": "The highlight becomes smaller and tighter. The cosine of the angle between reflected ray and view is at most one, so raising it to a larger power shrinks it quickly as the angle grows. Only views very close to the perfect reflection direction stay bright.",
+    "points": [
+      "Highlight gets tighter",
+      "Cosine below one shrinks under a higher power",
+      "Only near mirror direction stays bright"
+    ]
+  },
+  {
+    "id": "gfx-whitted-4",
+    "topic": "Whitted raytracing",
+    "note": "csci-1230",
+    "question": "Why does Whitted raytracing still miss effects like soft shadows and blurry reflections, and what does distributed raytracing change?",
+    "answer": "Whitted raytracing traces one ray per sample, so each point gets a single sharp answer. Soft shadows, glossy reflections, and depth of field need an average over a range of directions or positions. Distributed raytracing shoots several rays across the pixel, light area, lens, or time and averages them.",
+    "points": [
+      "Whitted uses a single ray per sample",
+      "Soft effects need averaging over a range",
+      "Distributed shoots many rays across a domain"
+    ]
+  },
+  {
+    "id": "gfx-spatial-4",
+    "topic": "Spatial data structures",
+    "note": "csci-1230",
+    "question": "What does the surface area heuristic trade off when choosing where to split a kd-tree node?",
+    "answer": "It balances the cost of entering a child, which is the number of primitives to test, against the chance a ray enters it. That chance is proportional to the child's surface area relative to its parent. The split that minimizes the total expected cost is chosen.",
+    "points": [
+      "Cost of testing primitives in a child",
+      "Chance of entering is proportional to surface area",
+      "Minimize the expected total"
+    ]
+  },
+  {
+    "id": "gfx-alias-4",
+    "topic": "Antialiasing",
+    "note": "csci-1230",
+    "question": "Why is magnification of a texture a reconstruction problem while minification is an aliasing problem?",
+    "answer": "In magnification a pixel covers less than one texel, so we sample faster than the texture's detail and need only interpolate between texels. In minification a pixel covers many texels, so we sample slower than the detail and high frequencies fold into false patterns. They need interpolation and prefiltering respectively.",
+    "points": [
+      "Magnification samples above the texture's detail",
+      "Minification undersamples the texture",
+      "Fixes are interpolation versus prefiltering"
+    ]
+  }
+]

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 
-const NARROW_PATHS = new Set(["writings", "now", "rss", "projects"]);
+const NARROW_PATHS = new Set(["writings", "now", "rss", "projects", "review"]);
 
 function isPostPage(pathname: string): boolean {
   const segments = pathname.replace(/^\//, "").split("/").filter(Boolean);

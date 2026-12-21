@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
-const NARROW_PATHS = new Set(["writings", "now", "rss", "projects"]);
+const NARROW_PATHS = new Set(["writings", "now", "rss", "projects", "review"]);
 
 export function MaxWidthWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
