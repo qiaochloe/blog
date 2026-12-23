@@ -7,6 +7,7 @@ import { MaxWidthWrapper } from "./components/MaxWidthWrapper";
 import { PostPageLayout } from "./components/PostPageLayout";
 import { baseUrl } from "./sitemap";
 import { Analytics } from "@vercel/analytics/next"
+import { GoatCounter } from "./components/GoatCounter";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -65,6 +66,7 @@ export default function RootLayout({
     <html lang="en" className={`${figtree.variable} text-black bg-white`}>
       <body className="antialiased">
         <Analytics />
+        <GoatCounter />
         <main className="flex-auto min-w-0 flex flex-col">
           <MaxWidthWrapper>
             <PostPageLayout>
