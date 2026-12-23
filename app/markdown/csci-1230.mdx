@@ -429,7 +429,7 @@ Once we have calculated the normal vector in object space, we need to transform 
 
 Note that we cannot just apply the transformation matrix $M$ because $M\hat{n}_o \neq \hat{n}_w$ when there is scaling. Scaling distorts the normal in exactly the opposite sense of scale applied to a surface. For example, scaling $y$ by a factor of $2$ causes the normal to scale by $0.5$.
 
-The right equation is $\hat{n}_w = (M^t)^{-1}\hat{n}_o$, unless the transformation includes a reflection (i.e. $\det(M) < 1$). The most foolproof equation is 
+The right equation is $\hat{n}_w = (M^t)^{-1}\hat{n}_o$, unless the transformation includes a reflection (i.e. $\det(M) < 0$). The most foolproof equation is 
 
 $$
 \hat{n}_w = \text{sign}(\det(M))(M^t)^{-1}\hat{n}_o
