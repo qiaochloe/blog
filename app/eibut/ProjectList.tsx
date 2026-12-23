@@ -1,5 +1,5 @@
 import { Project } from "./data";
-import Link from "next/link";
+import SmartLink from "app/components/SmartLink";
 
 export default class ProjectList {
   static Links({ project }: { project: Project }) {
@@ -10,9 +10,9 @@ export default class ProjectList {
       { href: project.repo, label: "GitHub" },
     ].filter((l) => l.href);
     return links.map(({ href, label }) => (
-      <Link key={label} href={href!}>
+      <SmartLink key={label} href={href!}>
         [{label}]
-      </Link>
+      </SmartLink>
     ));
   }
 

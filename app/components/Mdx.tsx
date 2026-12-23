@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import SmartLink from "./SmartLink";
 import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
@@ -46,19 +46,6 @@ function Table({ data }) {
       <tbody>{rows}</tbody>
     </table>
   );
-}
-
-function CustomLink(props) {
-  let href = props.href;
-  if (href.startsWith("/")) {
-    return (
-      <Link href={href} {...props}>
-        {props.children}
-      </Link>
-    );
-  }
-  if (href.startsWith("#")) return <a {...props} />;
-  return <a target="_blank" rel="noopener noreferrer" {...props} />;
 }
 
 function slugify(str: React.ReactNode): string {
@@ -128,7 +115,7 @@ let components = {
   h6: createHeading(6),
   Image: ModalImage,
   img: ModalImage,
-  a: CustomLink,
+  a: SmartLink,
   Table,
   Fiction,
   Nonfiction,

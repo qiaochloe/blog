@@ -2,9 +2,14 @@
 
 import { ReactNode, useState } from "react";
 import Link from "next/link";
-import { ModalImage } from "./ModalImage";
+import {
+  BookCovers,
+  BookTitle,
+  Shelf,
+  ToReadList,
+  UnreadStatus,
+} from "./Shelf";
 import MarkdownIt from "markdown-it";
-import { formatDate } from "app/utils/format";
 
 const tags = [
   "Novel",
@@ -97,14 +102,19 @@ type FinishedDate = (typeof finishedDates)[number] | null;
 type Book = {
   title: string;
   author?: string;
-  finishedDate: FinishedDate | Date | null;
-  href: string;
-  img: string;
-  tags: Tag[];
+  finishedDate: FinishedDate | UnreadStatus | Date | null;
+  href?: string;
+  img?: string;
+  tags?: Tag[];
   comments?: string | ReactNode;
 };
 
-const fiction: Book[] = [
+// A stack of books shown as one entry with layered covers
+type StackedBook = Omit<Book, "img"> & {
+  imgs: string[];
+};
+
+const fiction: (Book | StackedBook)[] = [
   {
     title: "Project Hail Mary",
     author: "Andy Weir",
@@ -264,7 +274,7 @@ const fiction: Book[] = [
   },
   {
     title: "The Name of the Wind",
-    finishedDate: "Summer 2024",
+    finishedDate: new Date("2024-05-22"),
     href: "https://www.goodreads.com/book/show/186074.The_Name_of_the_Wind",
     img: "tnotw.jpeg",
     tags: ["Novel", "English"],
@@ -290,7 +300,7 @@ const fiction: Book[] = [
       "She's a princess, he's a prince. Arranged marriages, conspiracies, and about what you'd expect.",
   },
   {
-    finishedDate: "Summer 2024",
+    finishedDate: new Date("2024-07-10"),
     title: "A Study in Scarlet",
     href: "https://www.goodreads.com/book/show/102868.A_Study_in_Scarlet",
     img: "asis.jpeg",
@@ -338,15 +348,15 @@ export default function Fiction() {
 
   const md = new MarkdownIt();
 
+  const books = fiction
+    .sort((a, b) => Shelf.compare(a, b, finishedDates))
+    .filter((item) => selectedTags.every((tag) => item.tags?.includes(tag)));
   return (
     <div>
       <p>
-        These are some of my favorite pieces of fiction. Beware of spoilers in
-        the reviews.
-      </p>
-      <p>
-        Check out my <Link href="/nonfiction">nonfiction shelf</Link> for my
-        other recommendations.
+        Beware of spoilers. Check out my{" "}
+        <Link href="/nonfiction">nonfiction shelf</Link> for my other
+        recommendations.
       </p>
       <div className="pb-4">
         <div className="flex pb-2 space-x-1"></div>
@@ -367,123 +377,100 @@ export default function Fiction() {
         })}
       </div>
       <div>
-        {fiction
-          .sort((a, b) => {
-            // If there are both dates, sort by date
-            if (
-              a.finishedDate instanceof Date &&
-              b.finishedDate instanceof Date
-            ) {
-              return -a.finishedDate.getTime() + b.finishedDate.getTime();
-            }
-
-            // Strings should be sorted according to finishedDates array
-            // Dates should be second-to last
-            // Null values should be last
-            const dateNumberA = a.finishedDate
-              ? a.finishedDate instanceof Date
-                ? finishedDates.length
-                : finishedDates.indexOf(a.finishedDate)
-              : finishedDates.length + 1;
-
-            const dateNumberB = b.finishedDate
-              ? b.finishedDate instanceof Date
-                ? finishedDates.length
-                : finishedDates.indexOf(b.finishedDate)
-              : finishedDates.length + 1;
-
-            // Sort by date first, and then alphabetically by title
-            if (dateNumberA != dateNumberB) {
-              return -dateNumberA + dateNumberB;
-            }
-            return a.title.localeCompare(b.title);
-          })
-          .filter((item) =>
-            selectedTags.every((tag) => item.tags.includes(tag)),
-          )
-          .map((item, i) => (
-            <div
-              className="flex flex-col sm:flex-row space-x-0 sm:space-x-4 items-start"
-              key={i}
-            >
-              {/* Image */}
-              <div className="flex-shrink-0 py-4">
-                <ModalImage
-                  src={`/fiction/${item.img}`}
-                  alt={item.title}
-                  width={100}
-                  height={100}
-                  style={{ height: "auto", width: 125 }}
-                  className="rounded-md"
-                />
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 py-2 min-w-0">
-                {/* Title and date */}
-                <div
-                  key={item.title}
-                  className="flex justify-between py-1 gap-x-2 items-end"
-                >
-                  <Link
-                    href={item.href}
-                    className="font-medium"
-                    style={{ color: "black", textDecorationColor: "black" }}
-                  >
-                    {item.title}
-                  </Link>
-                  <div className="text-neutral-600 text-sm text-right whitespace-nowrap">
-                    {formatDate(item.finishedDate)}
+        {books
+          .filter((item) => Shelf.statusOf(item.finishedDate) !== "To Read")
+          .map((item, i, items) => (
+            <div key={i}>
+              {(i === 0 ||
+                Shelf.statusOf(item.finishedDate) !==
+                  Shelf.statusOf(items[i - 1].finishedDate)) && (
+                <p className="font-medium pt-4">
+                  {Shelf.statusOf(item.finishedDate)}
+                </p>
+              )}
+              <div
+                id={Shelf.slug(item.title)}
+                className="flex flex-col sm:flex-row space-x-0 sm:space-x-4 items-start scroll-mt-4"
+              >
+                {/* Image */}
+                {Shelf.imagesOf(item).length > 0 && (
+                  <div className="flex-shrink-0 py-4">
+                    <BookCovers
+                      dir="fiction"
+                      imgs={Shelf.imagesOf(item)}
+                      title={item.title}
+                    />
                   </div>
-                </div>
+                )}
 
-                {/* Tag section */}
-                <div className="flex flex-wrap gap-1 py-1">
-                  {item.tags
-                    .sort((a, b) => {
-                      for (const category of tagCategories) {
-                        const indexA = categoryToTags[category].indexOf(a);
-                        const indexB = categoryToTags[category].indexOf(b);
-                        if (indexA === -1 && indexB === -1) continue;
-                        if (indexA === -1 || indexB === -1)
-                          return indexB - indexA;
-                        return indexA - indexB;
-                      }
-                      return -1;
-                    })
-                    .map((tag) => (
-                      <button
-                        key={`${item.title}-${tag}`}
-                        className={`text-xs rounded-full px-2 py-0.5 whitespace-nowrap ${
-                          selectedTags.includes(tag)
-                            ? tagStyles[tag]
-                            : "bg-neutral-100"
-                        }`}
-                        onClick={() => toggleTag(tag)}
-                      >
-                        {tag}
-                      </button>
+                {/* Content */}
+                <div className="flex-1 py-2 min-w-0">
+                  {/* Title and date */}
+                  <BookTitle
+                    title={item.title}
+                    author={item.author}
+                    href={item.href}
+                    date={item.finishedDate}
+                  />
+
+                  {/* Tag section */}
+                  <div className="flex flex-wrap gap-1 py-1">
+                    {(item.tags ?? [])
+                      .sort((a, b) => {
+                        for (const category of tagCategories) {
+                          const indexA = categoryToTags[category].indexOf(a);
+                          const indexB = categoryToTags[category].indexOf(b);
+                          if (indexA === -1 && indexB === -1) continue;
+                          if (indexA === -1 || indexB === -1)
+                            return indexB - indexA;
+                          return indexA - indexB;
+                        }
+                        return -1;
+                      })
+                      .map((tag) => (
+                        <button
+                          key={`${item.title}-${tag}`}
+                          className={`text-xs rounded-full px-2 py-0.5 whitespace-nowrap ${
+                            selectedTags.includes(tag)
+                              ? tagStyles[tag]
+                              : "bg-neutral-100"
+                          }`}
+                          onClick={() => toggleTag(tag)}
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                  </div>
+                  {/* Comments */}
+                  {item.comments &&
+                    (typeof item.comments === "string" ? (
+                      <div
+                        key={i}
+                        className="text-neutral-600 text-sm mb-0.5"
+                        dangerouslySetInnerHTML={{
+                          __html: md.render(item.comments),
+                        }}
+                      />
+                    ) : (
+                      <div key={i} className="text-neutral-600 text-sm mb-0.5">
+                        {item.comments}
+                      </div>
                     ))}
                 </div>
-                {/* Comments */}
-                {item.comments &&
-                  (typeof item.comments === "string" ? (
-                    <div
-                      key={i}
-                      className="text-neutral-600 text-sm mb-0.5"
-                      dangerouslySetInnerHTML={{
-                        __html: md.render(item.comments),
-                      }}
-                    />
-                  ) : (
-                    <div key={i} className="text-neutral-600 text-sm mb-0.5">
-                      {item.comments}
-                    </div>
-                  ))}
               </div>
             </div>
           ))}
       </div>
+      {books.some((b) => Shelf.statusOf(b.finishedDate) === "To Read") && (
+        <>
+          <p className="font-medium pt-4">To Read</p>
+          <ToReadList
+            books={books.filter(
+              (b) => Shelf.statusOf(b.finishedDate) === "To Read",
+            )}
+          />
+        </>
+      )}
     </div>
   );
 }
