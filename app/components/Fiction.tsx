@@ -3,6 +3,7 @@
 import { ReactNode, useState } from "react";
 import Link from "next/link";
 import {
+  BookComments,
   BookCovers,
   BookTitle,
   Shelf,
@@ -157,6 +158,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Global Examination",
+    author: "木苏里",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/global-examination/",
     img: "ge.jpeg",
@@ -166,6 +168,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Gold Class Fighter",
+    author: "泡泡雪儿",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/gold-class-fighter/",
     img: "gcf.jpeg",
@@ -175,6 +178,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Kaleidoscope of Death",
+    author: "西子绪",
     finishedDate: "Long ago",
     href: "https://www.novelupdates.com/series/kaleidoscope-of-death/",
     img: "kod.jpeg",
@@ -184,6 +188,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Liu Yao: The Revitalization of Fuyao Sect",
+    author: "Priest",
     finishedDate: "Long ago",
     href: "https://www.novelupdates.com/series/liu-yao-the-revitalization-of-fuyao-sect/",
     img: "lytrofs.jpeg",
@@ -193,6 +198,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "No One Can Refuse Doggie A",
+    author: "戏问",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/no-one-can-refuse-doggie-a/",
     img: "nocrda.jpeg",
@@ -202,6 +208,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Something's Not Right",
+    author: "青色羽翼",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/somethings-not-right/",
     img: "snr.jpeg",
@@ -210,6 +217,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "The Demon Lord Only Wants to Follow the Script",
+    author: "即墨遥",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/the-demon-lord-only-wants-to-follow-the-script/",
     img: "tdlowtfts.jpeg",
@@ -219,6 +227,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "The Professional Three Views Rectifier",
+    author: "桑沃",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/the-professional-three-views-rectifier-book-transmigration/",
     img: "tptvr.jpeg",
@@ -228,6 +237,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "This Alpha Is Determined Despite Physical Disability",
+    author: "三碗过岗",
     finishedDate: "Fall 2024",
     href: "https://www.novelupdates.com/series/this-alpha-is-determined-despite-physical-disability-interstellar/",
     img: "taiddpd.jpeg",
@@ -238,6 +248,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     title:
       "Transmigrating Into The Heartthrob’s Cannon Fodder Childhood Friend",
+    author: "妾在山阳",
     finishedDate: "Long ago",
     href: "https://www.novelupdates.com/series/transmigrating-into-the-heartthrobs-cannon-fodder-childhood-friend/",
     img: "titcfcf.jpeg",
@@ -247,6 +258,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "The Stranger",
+    author: "Albert Camus",
     finishedDate: "Fall 2023",
     href: "https://www.goodreads.com/book/show/49552.The_Stranger",
     img: "ts.jpeg",
@@ -256,6 +268,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "No Longer Human",
+    author: "Osamu Dazai",
     finishedDate: "Fall 2023",
     href: "https://www.goodreads.com/book/show/194746.No_Longer_Human",
     img: "nlh.jpeg",
@@ -265,6 +278,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "Hell's Paradise: Jigokuraku",
+    author: "Yuji Kaku",
     finishedDate: "Long ago",
     href: "https://www.goodreads.com/series/225906-jigokuraku",
     img: "hpj.jpeg",
@@ -274,6 +288,7 @@ const fiction: (Book | StackedBook)[] = [
   },
   {
     title: "The Name of the Wind",
+    author: "Patrick Rothfuss",
     finishedDate: new Date("2024-05-22"),
     href: "https://www.goodreads.com/book/show/186074.The_Name_of_the_Wind",
     img: "tnotw.jpeg",
@@ -284,6 +299,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     finishedDate: "Summer 2024",
     title: "Knight Flight",
+    author: "Leohara",
     href: "https://www.mangaupdates.com/series/vnzjaxh/knight-flight",
     img: "kf.jpeg",
     tags: ["Webcomic", "Korean", "BG", "Western Royalty", "Role Reversal"],
@@ -293,6 +309,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     finishedDate: "Summer 2024",
     title: "The Black-Haired Princess",
+    author: "Ellian Yang",
     href: "https://vyvymanga.net/manga/the-black-haired-princess",
     img: "tbhp.jpeg",
     tags: ["Webcomic", "Korean", "BG", "Western Royalty"],
@@ -302,6 +319,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     finishedDate: new Date("2024-07-10"),
     title: "A Study in Scarlet",
+    author: "Arthur Conan Doyle",
     href: "https://www.goodreads.com/book/show/102868.A_Study_in_Scarlet",
     img: "asis.jpeg",
     tags: ["Novel", "English"],
@@ -311,6 +329,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     finishedDate: new Date("2025-03-22"),
     title: "Until the Tragic Male Lead Walks Again",
+    author: "Earth Candy",
     href: "https://xbato.com/title/148791-until-the-tragic-male-lead-walks-again-official",
     img: "uttmlwa.jpeg",
     tags: [
@@ -327,6 +346,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     finishedDate: new Date("2025-09-01"),
     title: "My White Moonlight Took Off His Women’s Clothes",
+    author: "刘狗花",
     href: "https://www.novelupdates.com/series/my-white-moonlight-took-off-his-womens-clothes/",
     img: "mwmtohwc.jpeg",
     tags: ["Webnovel", "Chinese", "BL", "Imperial China", "Role Reversal"],
@@ -444,17 +464,9 @@ export default function Fiction() {
                   {/* Comments */}
                   {item.comments &&
                     (typeof item.comments === "string" ? (
-                      <div
-                        key={i}
-                        className="text-neutral-600 text-sm mb-0.5"
-                        dangerouslySetInnerHTML={{
-                          __html: md.render(item.comments),
-                        }}
-                      />
+                      <BookComments html={md.render(item.comments)} />
                     ) : (
-                      <div key={i} className="text-neutral-600 text-sm mb-0.5">
-                        {item.comments}
-                      </div>
+                      <BookComments>{item.comments}</BookComments>
                     ))}
                 </div>
               </div>

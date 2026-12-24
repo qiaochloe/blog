@@ -3,6 +3,7 @@
 import Link from "next/link";
 import MarkdownIt from "markdown-it";
 import {
+  BookComments,
   BookCovers,
   BookTitle,
   Shelf,
@@ -63,6 +64,53 @@ type StackedBook = Omit<Book, "img"> & {
 
 const nonfiction: (Book | StackedBook)[] = [
   {
+    title: "Guns, Germs, and Steel",
+    author: "Jared Diamond",
+    finishedDate: "Reading",
+    href: "https://www.goodreads.com/book/show/1842.Guns_Germs_and_Steel",
+    img: "guns-germs-and-steel.jpg",
+    tags: ["Social science"],
+  },
+  {
+    title: "Talking to Strangers",
+    author: "Malcolm Gladwell",
+    finishedDate: new Date("2026-12-23"),
+    href: "https://www.goodreads.com/book/show/43848929-talking-to-strangers",
+    img: "talking-to-strangers.jpg",
+    tags: ["Social science"],
+    comments: `I originally thought that *Talking to Strangers* would be another self-help book about how to get along with people at a party. It's not. It's about how a myriad of police encounters go wrong because *we don't know how to talk to strangers*. 
+
+The case studies covered span from from child sexual abuse to college rape cases to murder, suicide, and torture. I don't recommend reading this if you are in a poor mood.
+
+The main ideas are:
+- People have a tendency to default to the truth. This is good for society, actually.
+- We tend to believe that someone's behavior represents how they feel on the inside. People are *not* transparent.
+- People's behavior is highly tied to their context. For example, suicide is highly *coupled* to the method of suicide.
+`,
+  },
+  {
+    title: "Mathematics: Its Content, Methods and Meaning",
+    author: "A. D. Aleksandrov, A. N. Kolmogorov and M. A. Lavrent'ev",
+    finishedDate: "Reading",
+    href: "https://www.goodreads.com/book/show/405880.Mathematics",
+    img: "mathematics-its-content-methods-and-meaning.jpg",
+    tags: ["Mathematics"],
+  },
+  {
+    title: "Mathematics and Its History",
+    author: "John Stillwell",
+    href: "https://www.goodreads.com/book/show/58699943-mathematics-and-its-history-undergraduate-texts-in-mathematics-by-john",
+    finishedDate: "To Read",
+    tags: ["Mathematics"],
+  },
+  {
+    title: "Algorithms for Optimization",
+    author: "Mykel J. Kochenderfer and Tim A. Wheeler",
+    href: "https://algorithmsbook.com/optimization",
+    finishedDate: "To Read",
+    tags: ["Computer science", "Mathematics"],
+  },
+  {
     title: "Structures: Or Why Things Don't Fall Down",
     author: "J.E. Gordon",
     href: "https://www.goodreads.com/book/show/245344.Structures",
@@ -70,30 +118,23 @@ const nonfiction: (Book | StackedBook)[] = [
     tags: ["Science"],
   },
   {
-    title: "The Joy of Abstraction",
-    author: "Eugenia Cheng",
-    href: "https://www.goodreads.com/book/show/62595920",
-    finishedDate: "To Read",
-    tags: ["Mathematics"],
-  },
-  {
     title: "Introduction to the Theory of Computation",
     author: "Michael Sipser",
-    href: "https://www.goodreads.com/book/show/400716.Introduction_to_the_Theory_of_Computation_Second_Edition",
+    href: "https://math.mit.edu/~sipser/book.html",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "The Feynman Lectures on Physics",
     author: "Richard Feynman",
-    href: "https://www.goodreads.com/book/show/5546.The_Feynman_Lectures_on_Physics",
+    href: "https://www.feynmanlectures.caltech.edu/",
     finishedDate: "To Read",
     tags: ["Science"],
   },
   {
     title: "The Theoretical Minimum",
     author: "Leonard Susskind",
-    href: "https://www.goodreads.com/book/show/13587145-the-theoretical-minimum",
+    href: "https://theoreticalminimum.com/",
     finishedDate: "To Read",
     tags: ["Science"],
   },
@@ -128,21 +169,21 @@ const nonfiction: (Book | StackedBook)[] = [
   {
     title: "Systems Performance",
     author: "Brendan Gregg",
-    href: "https://www.goodreads.com/book/show/18058001-systems-performance",
+    href: "https://www.brendangregg.com/sysperfbook.html",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "Rust Atomics and Locks",
     author: "Mara Bos",
-    href: "https://www.goodreads.com/book/show/63291820-rust-atomics-and-locks",
+    href: "https://mara.nl/atomics/",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "Database Internals",
     author: "Alex Petrov",
-    href: "https://www.goodreads.com/book/show/44647144-database-internals",
+    href: "https://www.databass.dev/",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
@@ -156,14 +197,14 @@ const nonfiction: (Book | StackedBook)[] = [
   {
     title: "Foundations of Computer Vision",
     author: "Antonio Torralba, Phillip Isola and William Freeman",
-    href: "https://www.goodreads.com/book/show/157995312-foundations-of-computer-vision",
+    href: "https://visionbook.mit.edu/",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "Software Engineering at Google",
     author: "Titus Winters, Tom Manshreck and Hyrum Wright",
-    href: "https://www.goodreads.com/book/show/48816586-software-engineering-at-google",
+    href: "https://abseil.io/resources/swe-book",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
@@ -178,28 +219,28 @@ const nonfiction: (Book | StackedBook)[] = [
     title:
       "Alice's Adventures in a Differentiable Wonderland: A Primer on Designing Neural Networks (Volume I)",
     author: "Simone Scardapane",
-    href: "https://www.goodreads.com/book/show/216642758-alice-s-adventures-in-a-differentiable-wonderland",
+    href: "https://www.sscardapane.it/alice-book/",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "Understanding Deep Learning",
     author: "Simon Prince",
-    href: "https://www.goodreads.com/book/show/143240427-understanding-deep-learning",
+    href: "https://udlbook.github.io/udlbook/",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "AI Engineering",
     author: "Chip Huyen",
-    href: "https://www.goodreads.com/book/show/216848047-ai-engineering",
+    href: "https://github.com/chiphuyen/aie-book",
     finishedDate: "To Read",
     tags: ["Computer science"],
   },
   {
     title: "An Introduction to Statistical Learning",
     author: "Gareth James, Daniela Witten, Trevor Hastie and Robert Tibshirani",
-    href: "https://www.goodreads.com/book/show/18925719-an-introduction-to-statistical-learning",
+    href: "https://www.statlearning.com/",
     finishedDate: "To Read",
     tags: ["Computer science", "Mathematics"],
   },
@@ -292,7 +333,7 @@ const nonfiction: (Book | StackedBook)[] = [
     title: "The Art of Computer Programming",
     author: "Donald Knuth",
     finishedDate: "To Read",
-    href: "https://www.goodreads.com/book/show/112247.The_Art_of_Computer_Programming_Volume_1",
+    href: "https://www-cs-faculty.stanford.edu/~knuth/taocp.html",
     img: "the-art-of-computer-programming.jpg",
     tags: ["Computer science", "Mathematics"],
     comments:
@@ -311,7 +352,7 @@ const nonfiction: (Book | StackedBook)[] = [
     title: "Overcoming Gravity",
     author: "Steven Low",
     finishedDate: new Date("2026-12-16"),
-    href: "https://www.goodreads.com/book/show/70162316-overcoming-gravity",
+    href: "https://stevenlow.org/overcoming-gravity/",
     img: "overcoming-gravity.jpg",
     tags: ["Lifestyle"],
     comments:
@@ -331,7 +372,7 @@ const nonfiction: (Book | StackedBook)[] = [
     title: "Freakonomics, SuperFreakonomics, and Think Like a Freak",
     author: "Steven D. Levitt and Stephen J. Dubner",
     finishedDate: "Middle school",
-    href: "https://www.goodreads.com/series/256612-freakonomics",
+    href: "https://www.freakonomics.com/books/",
     imgs: [
       "freakonomics.jpg",
       "superfreakonomics.jpg",
@@ -394,7 +435,7 @@ const nonfiction: (Book | StackedBook)[] = [
     title: "What If?",
     author: "Randall Munroe",
     finishedDate: "High school",
-    href: "https://www.goodreads.com/book/show/21413662-what-if",
+    href: "https://xkcd.com/what-if/",
     img: "what-if.jpg",
     tags: ["Science"],
     comments: "A very fun and wonderfully illustrated book about science.",
@@ -461,6 +502,7 @@ Aesthetic review: beautifully hand-drawn diagrams, useful sidenotes, and a fanta
   },
   {
     title: "Operating Systems: Three Easy Pieces",
+    author: "Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau",
     href: "http://pages.cs.wisc.edu/~remzi/OSTEP",
     img: "ostep.jpeg",
     tags: ["Computer science"],
@@ -473,10 +515,11 @@ Aesthetic review: nicely typeset and funny in an off-beat way. I think that the 
   },
   {
     title: "Salt, Fat, Acid, Heat",
+    author: "Samin Nosrat",
     href: "https://www.saltfatacidheat.com/",
     img: "sfah.jpeg",
     tags: ["Lifestyle"],
-    finishedDate: "Reading",
+    finishedDate: new Date("2024-08-01"),
     comments: `Notes: [/salt-fat-acid-heat](/salt-fat-acid-heat)
 
 A lot of books about cooking are overly practical: just lists upon lists of recipes and ingredients, interspaced between page-size spreads of delicious food. This makes it difficult to develop a mental framwork for cooking. What is the purpose of vinegar and baking soda? Why do you add oil to salads and cakes?
@@ -485,6 +528,7 @@ This books explains these critical components systematically. It's helped me a l
   },
   {
     title: "9 Out of 10 Climbers Make the Same Mistakes",
+    author: "Dave MacLeod",
     href: "https://www.goodreads.com/book/show/7489836-9-out-of-10-climbers-make-the-same-mistakes",
     img: "nine-out-of-ten-climbers.jpg",
     tags: ["Lifestyle"],
@@ -494,6 +538,7 @@ This books explains these critical components systematically. It's helped me a l
   },
   {
     title: "The Good Life",
+    author: "Robert Waldinger and Marc Schulz",
     href: "https://the-good-life-book.com/",
     img: "the-good-life.jpg",
     tags: ["Lifestyle"],
@@ -503,6 +548,7 @@ This books explains these critical components systematically. It's helped me a l
   },
   {
     title: "Beastmaking",
+    author: "Ned Feehally",
     href: "https://www.goodreads.com/book/show/58936071-beastmaking",
     img: "beastmaking.jpg",
     tags: ["Lifestyle"],
@@ -512,6 +558,7 @@ This books explains these critical components systematically. It's helped me a l
   },
   {
     title: "Designing Data-Intensive Applications",
+    author: "Martin Kleppmann",
     href: "https://www.goodreads.com/book/show/23463279-designing-data-intensive-applications",
     img: "ddia.jpg",
     tags: ["Computer science"],
@@ -522,6 +569,7 @@ DDIA is *the* most recommended computer science book out there. I'm guessing tha
   },
   {
     title: "System Design Interview",
+    author: "Alex Xu",
     href: "https://www.goodreads.com/book/show/54109255-system-design-interview-an-insider-s-guide",
     img: "system-design-interview.jpg",
     tags: ["Computer science"],
@@ -532,6 +580,7 @@ Most system design books are fairly abstract. Replication, partitioning, consens
   },
   {
     title: "Moonwalking with Einstein",
+    author: "Joshua Foer",
     href: "https://www.goodreads.com/book/show/6346975-moonwalking-with-einstein",
     img: "moonwalking-with-einstein.jpg",
     tags: ["Lifestyle"],
@@ -646,12 +695,7 @@ export default function Nonfiction() {
                   </div>
                   {/* Comments */}
                   {item.comments && (
-                    <div
-                      className="text-neutral-600 text-sm mb-0.5"
-                      dangerouslySetInnerHTML={{
-                        __html: md.render(item.comments),
-                      }}
-                    />
+                    <BookComments html={md.render(item.comments)} />
                   )}
                 </div>
               </div>
@@ -661,7 +705,7 @@ export default function Nonfiction() {
       {books.some((b) => Shelf.statusOf(b.finishedDate) === "To Read") && (
         <>
           <p className="font-medium pt-4">To Read</p>
-          <p>This is my equivalent to a Steam wishlist.</p>
+          <p>This is an equivalent to a Steam wishlist.</p>
           <ToReadList
             books={books.filter(
               (b) => Shelf.statusOf(b.finishedDate) === "To Read",

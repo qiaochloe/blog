@@ -1,7 +1,7 @@
 "use client";
 
 import SmartLink from "app/components/SmartLink";
-import { useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { ModalImage } from "./ModalImage";
 import { formatDate } from "app/utils/format";
 
@@ -189,6 +189,59 @@ export function BookTitle({
       <div className="text-neutral-600 text-sm text-right whitespace-nowrap">
         {Shelf.statusOf(date) === "Read" && formatDate(date)}
       </div>
+    </div>
+  );
+}
+
+const collapseAt = 224;
+
+// Comments taller than collapseAt pixels collapse to a short preview with
+// a Read more toggle. Pass Markdown as html or anything else as children.
+export function BookComments({
+  html,
+  children,
+}: {
+  html?: string;
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [tooLong, setTooLong] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setTooLong(el.scrollHeight > collapseAt);
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const clamped = tooLong && !expanded;
+  return (
+    <div className="text-neutral-600 text-sm mb-0.5">
+      <div
+        ref={ref}
+        className={clamped ? "max-h-24 overflow-hidden" : ""}
+        style={
+          clamped
+            ? {
+                maskImage: "linear-gradient(to bottom, black 60%, transparent)",
+              }
+            : undefined
+        }
+        dangerouslySetInnerHTML={html ? { __html: html } : undefined}
+      >
+        {html ? undefined : children}
+      </div>
+      {tooLong && (
+        <button
+          className="block mt-2 text-neutral-800 underline underline-offset-2"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Show less" : "Read more"}
+        </button>
+      )}
     </div>
   );
 }
