@@ -175,7 +175,10 @@ export default function ClimbingCalendar() {
                         trackPointer(e);
                         setTip(text);
                       }}
-                      onMouseMove={trackPointer}
+                      onMouseMove={(e) => {
+                        trackPointer(e);
+                        placeTip();
+                      }}
                       className={`h-[13px] w-full rounded-[1px] ${
                         active ? "bg-sap-green-500" : "bg-neutral-100"
                       }`}
