@@ -230,14 +230,14 @@ export function Navbar() {
     );
 
   return (
-    <aside className="-ml-[8px] mb-8 tracking-tight px-2">
+    <aside className="mb-8 tracking-tight px-2">
       <div className="lg:sticky lg:top-20">
         <nav
           className="flex flex-row items-start relative px-0 pb-0 scroll-pr-6 md:relative"
           id="nav"
         >
           <div className="flex flex-row flex-wrap items-center gap-x-0 gap-y-2 w-full">
-            <div className="flex flex-row space-x-0 pr-2 sm:pr-4 min-w-0 shrink">
+            <div className="flex flex-row space-x-0 pr-2 sm:pr-4 min-w-0 shrink -ml-1.5 sm:-ml-2">
               {Object.entries(navItems).map(([path, { name }]) => {
                 return (
                   <Link
@@ -255,7 +255,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="ml-auto flex items-center shrink-0 py-1 px-2 text-neutral-500 hover:text-neutral-700 touch-manipulation"
+              className="ml-auto -mr-2 flex items-center shrink-0 py-1 px-2 text-neutral-500 hover:text-neutral-700 touch-manipulation"
               aria-label="Open search"
             >
               <Search className="size-5" />
