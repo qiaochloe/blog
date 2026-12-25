@@ -64,6 +64,19 @@ type StackedBook = Omit<Book, "img"> & {
 
 const nonfiction: (Book | StackedBook)[] = [
   {
+    title: "Math Girls Series",
+    author: "Hiroshi Yuki",
+    finishedDate: new Date("2026-12-24"),
+    href: "https://bentobooks.com/mathgirls/",
+    imgs: ["math-girls.jpg", "math-girls-2.jpg"],
+    tags: ["Mathematics"],
+    comments: `*Math Girls* is a series that I started in high school. I picked it up again recently because I felt it was time to regain some of my liking for math. This series follows a group of high school students as they talk about all sorts of interesting problems in math. (This setting is quite nostalgic for me.)
+
+Even though the main characters are in high school, the mathematical concepts they cover reaches up to college level. The first book in the series covers recurrences and generating functions, and the second book covers groups and Fermat's Last Theorem (FLT).
+
+The author emphasizes that very complex ideas are built from very simple ideas taught in grade school. The author also makes a lot of interesting connections *between* the fields of algebra, analysis, and geometry, and I really enjoy seeing the surprising things that pop out. For example, the author shows us that the statement "there are infinitely many primitive Pythagorean triples" is completely equivalent to the statement "there are infinitely many rational points on a unit circle."`,
+  },
+  {
     title: "Guns, Germs, and Steel",
     author: "Jared Diamond",
     finishedDate: "Reading",
