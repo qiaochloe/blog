@@ -37,7 +37,7 @@ export type Hotel = {
 export type Booking = {
   emoji: string;
   what: string;
-  when: string;
+  when?: string;
   note?: string;
   href?: string;
   q?: string;
@@ -166,6 +166,35 @@ export const bookings: Booking[] = [
   },
 ];
 
+export const before: Booking[] = [
+  {
+    emoji: "🛂",
+    what: "Fill out Visit Japan Web",
+    href: "https://www.vjw.digital.go.jp/",
+  },
+  { emoji: "🚇", what: "Add Suica to Apple Wallet" },
+  { emoji: "📶", what: "Set up an eSIM" },
+  {
+    emoji: "💴",
+    what: "Exchange ¥20,000 each at Narita",
+    q: "Narita Airport currency exchange",
+  },
+  {
+    emoji: "📱",
+    what: "Download Google Maps, Google Translate, Tabelog, and Uber",
+  },
+];
+
+export const after: Booking[] = [
+  {
+    emoji: "🧾",
+    what: "Claim your tax refund",
+    when: "Jan 14",
+    href: "https://www.mlit.go.jp/kankocho/tax-free/page01_000001_00054.html",
+    note: "Before checking bags, scan your passport at the customs kiosk with every tax-free item in hand, or use Visit Japan Web",
+  },
+];
+
 export const days: Day[] = [
   {
     id: "dec-28",
@@ -181,7 +210,7 @@ export const days: Day[] = [
       { name: "Check in at HIVE", q: "Tokyo Guesthouse HIVE" },
       {
         name: "FamilyMart",
-        note: "open 24/7, 3 min away",
+        note: "open 24/7, 3 min away, try FamiChiki and grab a hand towel",
         q: "FamilyMart Nihonbashi Kodenmacho",
       },
     ],
@@ -204,7 +233,11 @@ export const days: Day[] = [
     photo: "skytree",
     go: ["Toei Asakusa line to Oshiage · 15 min", "Walk to Asakusa · 20 min"],
     do: [
-      { name: "Solamachi", note: "shops at the base of Skytree", q: "Tokyo Solamachi" },
+      {
+        name: "Solamachi",
+        note: "shops at the base of Skytree",
+        q: "Tokyo Solamachi",
+      },
       { name: "Sumida Aquarium", note: "penguins and jellyfish" },
       {
         name: "Kappabashi",
@@ -225,8 +258,13 @@ export const days: Day[] = [
         q: "Sometaro Asakusa",
       },
       {
+        name: "Matcha Kaminari Issa",
+        note: "matcha sweets by Senso-ji, 10 AM to 5 PM",
+        q: "Kaminari Issa Asakusa",
+      },
+      {
         name: "Hoppy Street",
-        note: "izakaya row for drinks",
+        note: "izakaya row for drinks, the small otoshi dish is a seat charge",
         q: "Hoppy Street Asakusa",
       },
     ],
@@ -256,6 +294,11 @@ export const days: Day[] = [
       },
     ],
     eat: [
+      {
+        name: "Toyosu Senkyaku Banrai",
+        note: "market food hall for breakfast, 3 Yurikamome stops past Big Sight",
+        q: "Toyosu Senkyaku Banrai",
+      },
       {
         name: "Monja Kondo",
         note: "monjayaki in Tsukishima, ¥3,000",
@@ -379,6 +422,11 @@ export const days: Day[] = [
         q: "Hantei Nezu",
         book: true,
       },
+      {
+        name: "Ramen Kamo to Negi",
+        note: "duck and leek ramen in Okachimachi",
+        q: "Ramen Kamo to Negi Ueno Okachimachi",
+      },
       { name: "Ameyoko street food", q: "Ameyoko" },
     ],
   },
@@ -411,6 +459,11 @@ export const days: Day[] = [
         name: "Ekiben",
         note: "train bento at Tokyo Station",
         q: "Ekibenya Matsuri Tokyo Station",
+      },
+      {
+        name: "Soranoiro Nippon",
+        note: "veggie ramen on Tokyo Ramen Street before the train",
+        q: "Soranoiro Nippon Tokyo Ramen Street",
       },
       {
         name: "Kiji",
@@ -515,7 +568,11 @@ export const days: Day[] = [
       "Taxi with bags to the hotel after 3 PM · 10 min",
     ],
     do: [
-      { name: "Ninenzaka and Sannenzaka", note: "walk up from Gion", q: "Ninenzaka" },
+      {
+        name: "Ninenzaka and Sannenzaka",
+        note: "walk up from Gion",
+        q: "Ninenzaka",
+      },
       { name: "Kiyomizu-dera", note: "open until 6 PM" },
       {
         name: "Gion at dusk",
@@ -558,12 +615,21 @@ export const days: Day[] = [
         note: "covered shopping arcades",
         q: "Shinkyogoku Shopping Street",
       },
+      {
+        name: "Toka Ebisu",
+        note: "festival at Kyoto Ebisu Shrine, open until 11 PM, 10 min walk from Pontocho",
+        q: "Kyoto Ebisu Shrine",
+      },
     ],
     eat: [
       { name: "Honke Owariya", note: "soba since 1465" },
       { name: "Menya Inoichi", note: "dashi ramen" },
       { name: "Gogyo", note: "burnt miso ramen", q: "Kyoto Gogyo" },
-      { name: "Pontocho", note: "riverside alley for dinner", q: "Pontocho Alley" },
+      {
+        name: "Pontocho",
+        note: "riverside alley for dinner",
+        q: "Pontocho Alley",
+      },
     ],
   },
   {
@@ -675,7 +741,6 @@ export const days: Day[] = [
         note: "free night view",
         q: "Tokyo Metropolitan Government Building Observation Deck",
       },
-      { name: "Golden Gai", q: "Shinjuku Golden Gai" },
     ],
     eat: [
       {
@@ -693,6 +758,11 @@ export const days: Day[] = [
         name: "Omoide Yokocho",
         note: "yakitori counters",
         q: "Omoide Yokocho Shinjuku",
+      },
+      {
+        name: "Ecchan Ramen",
+        note: "late-night chuka soba in Kabukicho",
+        q: "Ecchan Ramen Kabukicho",
       },
     ],
   },
@@ -783,6 +853,16 @@ export const days: Day[] = [
         note: "sushi sets, ¥3,000",
         q: "Sushi no Midori Shibuya",
       },
+      {
+        name: "Renge no Gotoku",
+        note: "tantanmen with a fried pork cutlet, ¥1,150, cash only",
+        q: "Renge no Gotoku Shibuya",
+      },
+      {
+        name: "Shibuya Yokocho",
+        note: "food stall alley under Miyashita Park, 11 AM to 11 PM",
+        q: "Shibuya Yokocho Miyashita Park",
+      },
     ],
   },
   {
@@ -808,7 +888,11 @@ export const days: Day[] = [
       { name: "Isetan", note: "last shopping", q: "Isetan Shinjuku" },
     ],
     eat: [
-      { name: "Fuunji", note: "tsukemen lunch in Shinjuku, ¥1,200", q: "Fuunji Shinjuku" },
+      {
+        name: "Fuunji",
+        note: "tsukemen lunch in Shinjuku, ¥1,200",
+        q: "Fuunji Shinjuku",
+      },
       {
         name: "Isetan food hall",
         note: "snacks for the flight",

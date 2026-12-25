@@ -56,11 +56,15 @@ export default class Itinerary {
     days,
     hotels,
     bookings,
+    before,
+    after,
     credits,
   }: {
     days: Day[];
     hotels: Hotel[];
     bookings: Booking[];
+    before: Booking[];
+    after: Booking[];
     credits: Credit[];
   }) {
     return (
@@ -72,11 +76,13 @@ export default class Itinerary {
           </h1>
           <Itinerary.Jump days={days} />
         </header>
+        <Itinerary.List title="✈️ Before you go" items={before} />
         <Itinerary.Hotels hotels={hotels} />
-        <Itinerary.Bookings bookings={bookings} />
+        <Itinerary.List title="📌 Book ahead" items={bookings} />
         {Itinerary.blocks(days).map((block, i) => (
           <Itinerary.Block key={block[0].id} days={block} hotel={hotels[i]} />
         ))}
+        <Itinerary.List title="🧾 On the way home" items={after} />
         <Itinerary.Credits credits={credits} />
       </div>
     );
@@ -132,30 +138,37 @@ export default class Itinerary {
     );
   }
 
-  static Bookings({ bookings }: { bookings: Booking[] }) {
+  // An item links to `href`, or to Google Maps when it has `q`. Otherwise it is plain text.
+  static List({ title, items }: { title: string; items: Booking[] }) {
     return (
       <section className="mt-10">
-        <h2 className="text-xl font-semibold tracking-tight">📌 Book ahead</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <ul className="mt-3 divide-y divide-neutral-200 text-sm">
-          {bookings.map((b) => (
-            <li key={b.what} className="flex items-baseline gap-2 py-1.5">
-              <span>{b.emoji}</span>
-              <span className="min-w-0 flex-1">
-                <SmartLink
-                  href={b.href ?? Itinerary.maps(b.q ?? b.what)}
-                  className={Itinerary.link}
-                >
-                  {b.what}
-                </SmartLink>
-                {b.note && (
-                  <span className="text-neutral-600"> · {b.note}</span>
+          {items.map((b) => {
+            const href = b.href ?? (b.q && Itinerary.maps(b.q));
+            return (
+              <li key={b.what} className="flex items-baseline gap-2 py-1.5">
+                <span>{b.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  {href ? (
+                    <SmartLink href={href} className={Itinerary.link}>
+                      {b.what}
+                    </SmartLink>
+                  ) : (
+                    <span className="font-medium">{b.what}</span>
+                  )}
+                  {b.note && (
+                    <span className="text-neutral-600"> · {b.note}</span>
+                  )}
+                </span>
+                {b.when && (
+                  <span className="shrink-0 text-xs text-neutral-500">
+                    {b.when}
+                  </span>
                 )}
-              </span>
-              <span className="shrink-0 text-xs text-neutral-500">
-                {b.when}
-              </span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </section>
     );
