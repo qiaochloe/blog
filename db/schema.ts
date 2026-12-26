@@ -1,0 +1,143 @@
+import type { Chapter, Definition } from "../app/daily/reading/ReadClient";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTableCreator,
+  primaryKey,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+// Production uses prod_ tables. Local runs and preview deployments use dev_
+// tables. Set DB_ENV=prod to point a local script at production.
+export class DbEnv {
+  static readonly current =
+    process.env.DB_ENV ??
+    (process.env.VERCEL_ENV === "production" ? "prod" : "dev");
+
+  static readonly prefix = `${DbEnv.current}_`;
+}
+
+const table = pgTableCreator((name) => `${DbEnv.prefix}${name}`);
+
+export const users = table("users", {
+  pin: text().primaryKey(),
+  name: text().notNull(),
+});
+
+// The stream of problems. Everyone works through it in position order at
+// their own pace. Cards are only appended, never reordered or deleted.
+// kind is free text such as note, leetcode or proof.
+export const cards = table("cards", {
+  id: text().primaryKey(),
+  position: integer().generatedAlwaysAsIdentity(),
+  kind: text().notNull(),
+  note: text(),
+  topic: text().notNull(),
+  question: text().notNull(),
+  answer: text(),
+  points: text().array().notNull().default([]),
+  link: text(),
+});
+
+export const answers = table(
+  "answers",
+  {
+    pin: text()
+      .notNull()
+      .references(() => users.pin),
+    cardId: text()
+      .notNull()
+      .references(() => cards.id),
+    date: date().notNull(),
+    answer: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.pin, t.cardId] })],
+);
+
+// Novels on the reading page. Each belongs to the pin that added it and is
+// never shown to anyone else. locked means the later chapters are paid.
+export const books = table(
+  "books",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    pin: text()
+      .notNull()
+      .references(() => users.pin),
+    url: text().notNull(),
+    title: text().notNull(),
+    author: text().notNull(),
+    locked: boolean().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.pin, t.url)],
+);
+
+// Free chapters of a novel. paragraphs is null until the chapter is opened.
+// glossed is the same text split into words with their definitions, kept so
+// the dictionary is searched once per chapter.
+// stoppedAt is the paragraph to resume from in a chapter that is not finished.
+export const chapters = table(
+  "chapters",
+  {
+    bookId: integer()
+      .notNull()
+      .references(() => books.id),
+    number: integer().notNull(),
+    title: text().notNull(),
+    url: text().notNull(),
+    paragraphs: text().array(),
+    glossed: jsonb().$type<Pick<Chapter, "paragraphs" | "entries">>(),
+    readOn: date(),
+    stoppedAt: integer(),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.number] })],
+);
+
+// Words highlighted while reading. entries is what the dictionary says, and
+// sentence is where the word was found.
+// state is the scheduler's memory of the word, null until the first review.
+export const words = table(
+  "words",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    pin: text()
+      .notNull()
+      .references(() => users.pin),
+    word: text().notNull(),
+    entries: jsonb().$type<Definition[]>().notNull(),
+    sentence: text().notNull(),
+    bookId: integer()
+      .notNull()
+      .references(() => books.id),
+    chapter: integer().notNull(),
+    added: date().notNull(),
+    due: date().notNull(),
+    state: jsonb(),
+  },
+  (t) => [uniqueIndex().on(t.pin, t.word)],
+);
+
+// Every word review. rating runs from 1 for forgot to 4 for easy.
+export const wordReviews = table("word_reviews", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  wordId: integer()
+    .notNull()
+    .references(() => words.id),
+  date: date().notNull(),
+  rating: integer().notNull(),
+});
+
+// CC-CEDICT, loaded by scripts/load-dict.mts.
+export const dict = table(
+  "dict",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    simplified: text().notNull(),
+    pinyin: text().notNull(),
+    definitions: text().array().notNull(),
+  },
+  (t) => [index().on(t.simplified)],
+);

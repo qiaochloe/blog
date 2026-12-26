@@ -7,8 +7,6 @@ import { formatDate } from "app/utils/format";
 import { Post, PostsList } from "app/writings/PostsList";
 import { projects } from "app/eibut/data";
 import ProjectList from "app/eibut/ProjectList";
-import Review from "app/review/Review";
-import { ReviewCards } from "app/data/review";
 
 const moreLink =
   "group mt-2 inline-flex items-center text-sm text-neutral-600 hover:text-neutral-900";
@@ -88,9 +86,5 @@ export default class PageParts {
 
   static Projects() {
     return <ProjectList.List projects={projects} />;
-  }
-
-  static Review() {
-    return <Review cards={ReviewCards.all} />;
   }
 }

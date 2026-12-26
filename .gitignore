@@ -40,3 +40,10 @@ next-env.d.ts
 
 **/*.ics
 **/*.csv
+.env*
+
+# AI scheduling notebook
+notebook/
+
+# Personal Claude Code instructions
+CLAUDE.local.md

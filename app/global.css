@@ -139,6 +139,11 @@ pre code.hljs {
   @apply text-tangerine-700 hover:underline hover:text-tangerine-900 decoration-tangerine-300 underline-offset-2 decoration-[0.1em];
 }
 
+/* Daily pages have colors of their own, so links there stay neutral. */
+.daily .content > p a:not(.anchor) {
+  @apply text-inherit underline decoration-neutral-300 underline-offset-2 decoration-1 hover:text-neutral-900;
+}
+
 .content > h1 {
   @apply text-2xl font-semibold tracking-tight mb-4;
 }
