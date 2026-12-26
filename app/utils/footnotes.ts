@@ -161,8 +161,13 @@ export function preprocessFootnotes(content: string): string {
       refOrder,
       { anchored: false },
     );
-    const html = optimizeFootnoteImages(flattenOutsidePre(md.render(body)));
-    return `<li id="fn-${num}" className="footnote-item"><div className="flex flex-wrap items-baseline">${html}<a href="#ref-${num}" className="footnote-back shrink-0" aria-label="Back to reference">${cornerDownLeftSvg}</a></div></li>`;
+    const html = optimizeFootnoteImages(flattenOutsidePre(md.render(body))).trimEnd();
+    const back = `<a href="#ref-${num}" className="footnote-back shrink-0" aria-label="Back to reference">${cornerDownLeftSvg}</a>`;
+    // Put the back link inside the last paragraph so it flows with the text.
+    const withBack = html.endsWith("</p>")
+      ? `${html.slice(0, -4)} ${back}</p>`
+      : `${html}${back}`;
+    return `<li id="fn-${num}" className="footnote-item"><div className="flex flex-wrap items-baseline">${withBack}</div></li>`;
   });
 
   if (footnoteItems.length > 0) {

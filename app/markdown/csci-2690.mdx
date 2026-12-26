@@ -151,7 +151,7 @@ Similar to XDP, but for storage.
 
 ### RDMA Protcol
 
-RDMA (Remote Direct Memory Access) allows one machine to make remote memory reads or writes *without server CPU involvement*. This is different from DPDK, where the server needs the CPU to poll for incoming messages in the NIC queues (tx_burst, rx_burst).
+RDMA (Remote Direct Memory Access) allows one machine to make remote memory reads or writes *without CPU involvement*. This is different from DPDK, where the server needs the CPU to poll for incoming messages in the NIC queues (tx_burst, rx_burst).
 
 The transport protocol is offloaded to hardware itself. The transport protocol is responsible for ensuring that packets "reliably" arrive. This means:
 1. Packets shouldn't be dropped

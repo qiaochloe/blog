@@ -35,7 +35,7 @@ The stage 2 bootloader is responsible for loading the kernel into a fixed addres
 | Raspberry Pi  | Bootloader (ROM)            | bootcode.bin (SD card)        | start.elf, armstub.bin (SD card) | kernel8.img (SD card) |
 
 x86-64 
-- BIOS stands for the Basic I/O System. It intializes hardware (RAM, hard disks, SSD, I/O devices). BIOS is configurable despite living on ROM because it is connected to a CMOS unit (flash) that has a small battery keeping it awake. Note that BIOS is a legacy boot method, and there is a new UEFI method.
+- BIOS stands for the Basic Input/Output System. It initializes hardware (RAM, hard disks, SSD, I/O devices). BIOS is configurable despite living on ROM because its settings are stored in a CMOS memory unit that has a small battery keeping it awake. Note that BIOS is a legacy boot method, and there is a new UEFI method.
 - MBR stands for Master Boot Record, and it lives on the very first sector of the hard disk (block 0). When BIOS boots a hard disk, there is a bootloader on the MBR which just finds the next bootloader.
 - Examples of "stage 2" bootloaders include GRUB (Linux), Windows Boot Manager, and U-Boot.
 
@@ -98,7 +98,7 @@ Note that UART needs to be modified so that it works with the attached device. I
 
 The UART exposes the following device registers:
 - Control Register (CR): turns device and transmission on and off
-- Line Control Register (LCRH): configures transmission parameters lke bits per character and parity
+- Line Control Register (LCRH): configures transmission parameters like bits per character and parity
 - Baud Rate Registers (IBRD, FBRD): set baud rate
 - Flag Register (FR): can be read to understand state of hardware (e.g. whether FIFOs are full)
 - Data Register (DR): used to actually send and receive data
@@ -150,9 +150,9 @@ Different operating systems have different executable formats:
 
 [^elf]: For more information about the ELF format, see [CSCI 1655 notes](/csci-1650#elf).
 
-To run a process, the OS needs to read the execuable from disk and run the ==program loader==. The program loader's job is to parse the executable format and load the relevant segments into the memory region chosen for the sepcific process.
+To run a process, the OS needs to read the executable from disk and run the ==program loader==. The program loader's job is to parse the executable format and load the relevant segments into the memory region chosen for the specific process.
 
-The loader must also ensure that all pointers contained in the executable point to the right places in memory. This may involve *relocating* sybols (functions and variables) whose memory addresses aren't known at compile time, but only at load time.
+The loader must also ensure that all pointers contained in the executable point to the right places in memory. This may involve *relocating* symbols (functions and variables) whose memory addresses aren't known at compile time, but only at load time.
 
 In early operating systems, this loading process was done eagerly, all at once before running the program. Modern operating systems perform this process lazily, loading pieces of code or data only as they are needed during program execution.
 
@@ -256,7 +256,7 @@ The O(1) scheduler kept two arrays for each CPU (`active` and `expired`). Each a
 
 CFS added the idea of ==virtual runtimes==. Each task has a `vruntime`, which is the amount of CPU time it has consumed, weighted by its priority. The scheduler always runs the task with the smallest `vruntime`. This is provably fair because over time, all tasks at the same priority converge on equal CPU share. 
 
-While CFS is fair, predictable, and good for most workloads, it was not great for real-time and latency-sensitive workloads (network I/O, audio,and gaming). A task that wakes up and needs to run quickly might have to wait behind tasks that technically have smaller vruntimes, even if those tasks have been running for a while.
+While CFS is fair, predictable, and good for most workloads, it was not great for real-time and latency-sensitive workloads (network I/O, audio, and gaming). A task that wakes up and needs to run quickly might have to wait behind tasks that technically have smaller vruntimes, even if those tasks have been running for a while.
 
 **Earliest Eligible Virtual Deadline First (2023)**
 
@@ -278,7 +278,7 @@ In most cases, the deadline is computed from the priority, but an application ca
 
 Preemption also allows the OS to respond to devices quickly. When a network packet arrives or when there is a disk read, the data is stored in a limited memory region.The OS needs to respond before that memory region is overwritten by other data. 
 
-To achieve this, peripheral devices make an interrupt request. This triggers the interrupt handler, which quickly takes the bytes out of the hardware FIO and puts them into a buffer in memory. Then it terminates and gives control back to the running process. Later, a process consumes the bytes in the buffer.
+To achieve this, peripheral devices make an interrupt request. This triggers the interrupt handler, which quickly takes the bytes out of the hardware FIFO and puts them into a buffer in memory. Then it terminates and gives control back to the running process. Later, a process consumes the bytes in the buffer.
 
 While processes are waiting for a device, they are in a `BLOCKED` state. Usually, there is a ==wait channel== that allows the blocked process to be associated with some event, such as the address to some kernel data structure. The interrupt handler will wake up every process blocked on the same address by marking them as `RUNNABLE` for the scheduler.
 
@@ -408,7 +408,7 @@ To implement file descriptors, we need:
 - `copy_from_user(void* kdst, const void* usrc, uint64 n)` checks whether `[usrc, usrc + n)` falls within the process's memory and then copies `n` bytes into the kernel buffer
 - `copy_to_user(void* udst, const void* ksrc, uint64 n)` checks whether `[udst, udst + n)` falls within the process's memory and then copies from the kernel buffer into the process's memory
 
-This helps avoid the **confused deputy** attack in which an tricks a privileged program to use its authority on behalf of an unprivileged program.
+This helps avoid the **confused deputy** attack in which an attacker tricks a privileged program to use its authority on behalf of an unprivileged program.
 
 ### The Shell
 
@@ -430,7 +430,7 @@ One issue with this scheme is that it requires that the process is contiguous in
 
 ### Segmentation
 
-As we have more processes, the physical memory may quickly grow small holes of free space, leading to **external fragmentation**. One solution to this problem is to give each memory *segment* in a process (stack, heap, code and data) a separate `BASE` and `BOUNDS` register. This idea is called **segmentation**.[^segfault]
+As we have more processes, the physical memory may quickly grow small holes of free space, leading to **external fragmentation**. To reduce this, we can give each memory *segment* in a process (stack, heap, code and data) a separate `BASE` and `BOUNDS` register, so each segment can be placed in a different hole. This idea is called **segmentation**.[^segfault] Segmentation only reduces external fragmentation, because segments are still variable-sized and can leave holes. Paging, described below, removes it by using fixed-size pages.
 
 [^segfault]: The term "segmentation fault" comes from trying to access a memory address that does not fall inside the process's segment.
 
@@ -475,13 +475,13 @@ The kernel must be able to decide which physical pages can be allocated to proce
 
 A ==physical page allocator== will always allocate pages from the kalloc region pool at the granularity of a page.[^palloc] The `kalloc()` function finds the next available physical page and reserves it for use.
 
-The allocator also needs to remember which pages are free, which is commonly done through a bitmap, a free list, or a budy allocator. 
+The allocator also needs to remember which pages are free, which is commonly done through a bitmap, a free list, or a buddy allocator. 
 
 ```c
 void* kalloc(void) {
     for (uint64 n = 0; n < NPAGES; n++) {
         uint64 i = (next + n) % NPAGES;
-        if (!use[i]) {
+        if (!used[i]) {
             used[i] = true;
             next = (i + 1) % NPAGES;
             void* page = mm_pa_to_ptr(KALLOC_BASE + (i << PAGE_SHIFT));
@@ -502,9 +502,9 @@ There are some cases where the page allocator needs to allocate contiguous physi
 
 ### Translation Lookaside Buffer
 
-The ==translation lookaside buffer== (TLB) is a cache of the pagetable. The TLB needs to be flushed on (1) pagetable switch, (2) enabling the MMU, and (3) interacting with the GPU (because the GPU does not understand VAs).
+The ==translation lookaside buffer== (TLB) is a cache of the pagetable. The TLB needs to be flushed on (1) pagetable switch (unless entries are tagged with an address space ID, as on modern CPUs), (2) enabling the MMU, and (3) interacting with the GPU (because the GPU does not understand VAs).
 
-When we make a syscall, we want to continue using the process pagetable (instead of the kernel pagetable[^kpt]) in order to avoid flushing the TLB. To do this, we need to map the entire physical address to the process's pagetable so that the kernel can access its code, data, and stack region when it is runnning with the process's pagetable.
+When we make a syscall, we want to continue using the process pagetable (instead of the kernel pagetable[^kpt]) in order to avoid flushing the TLB. To do this, we need to map the entire physical address to the process's pagetable so that the kernel can access its code, data, and stack region when it is running with the process's pagetable.
 
 [^kpt]: The kernel pagetable is only used in a few scenarios, like before the first process runs and when a process exits.
 
@@ -514,7 +514,7 @@ When we make a syscall, we want to continue using the process pagetable (instead
 
 You might be thinking that mapping the entire physical address will make the pagetable very large. ==Demand paging== is a technique to reduce physical page allocation and pagetable size. 
 
-The kernel keep track of what virtual addresses should be logically mapped in a separate data structure called the ==virtual memory area== (VMA). When there is a page fault, physical pages are lazily assigned, and the kernel installs the actual mappings in the pagetable.
+The kernel keeps track of what virtual addresses should be logically mapped in a separate data structure called the ==virtual memory area== (VMA). When there is a page fault, physical pages are lazily assigned, and the kernel installs the actual mappings in the pagetable.
 
 <Extra title="How to implement a stack"> 
 
@@ -536,9 +536,9 @@ The C standard library manages heap memory itself. `malloc` and `free` are ordin
 
 </Extra>
 
-==Copy-on-write== allows multiple processes to share a physical page, even if they can all write to the page. First, all pages are marked as read-only. If the process tries to write to the read-only page, a page fault will occur. Then kernel copies the page to a new physical page, and remap the virtual address to a new, writable physical page. 
+==Copy-on-write== allows multiple processes to share a physical page, even if they can all write to the page. First, all pages are marked as read-only. If the process tries to write to the read-only page, a page fault will occur. Then the kernel copies the page to a new physical page and remaps the virtual address to the new, writable physical page. 
 
-==Swap== is a technique where we write pages to disk and unmap in pagetable when we are out of physical RAM. When the process tries to access the page again, there is a page fault and the kernel loads it back into RAM. If this evicts another page, this is called thrashing.
+==Swap== is a technique where we write pages to disk and unmap in pagetable when we are out of physical RAM. When the process tries to access the page again, there is a page fault and the kernel loads it back into RAM, which may evict another page. If the working set is larger than physical RAM, pages keep getting evicted and reloaded, and the system spends most of its time swapping instead of running programs. This is called **thrashing**.
 
 From the perspective of the process, to improve memory performance, we want to keep the *working set* of active pages low.
 - If the working set fits in the TLB, then there are less cache misses and page walks.
@@ -575,7 +575,7 @@ Both HDD and SSD are called ==block devices==. A block device is split into sect
 
 ### Blocks
 
-The first sector on a disk is a ==master boot record== (MBR), which may also contain bootloader code. The sectors contains a disk partition table which describes out the disk is partitioned across different file systems.
+The first sector on a disk is a ==master boot record== (MBR), which may also contain bootloader code. The sector contains a disk partition table which describes how the disk is partitioned across different file systems.
 
 A Unix-like file system generally contains:
 1. Boot block
@@ -623,7 +623,7 @@ Each file system needs to implement system calls such as `open`, `read`, `write`
 
 A computer could have several file systems at once. For example, a laptop's hard disk might hold an ext2 file system, while the USB drive plugged into the computer can hold a FAT32 file system. We would not want system call handlers to contain a `switch` statement for every kind of file system.
 
-The solution to this is to add another layer of indirection. The ==virtual file system== (VFS) layer sites between the system call handlers and the file systems. Each file system provides a table of file system operations, and the VFS calls them through the right table. 
+The solution to this is to add another layer of indirection. The ==virtual file system== (VFS) layer sits between the system call handlers and the file systems. Each file system provides a table of file system operations, and the VFS calls them through the right table. 
 
 ![VFS](/csci-1670/vfs.png)
 
@@ -645,7 +645,7 @@ struct fs_ops {
 
 </Extra>
 
-The VFS also needs to keep track of the files and directories that the kernel is using, but each file system may represent its metadata differently. Thus, the VFS has is own representation of a file, which is called the ==vnode== ("virtual inode"). 
+The VFS also needs to keep track of the files and directories that the kernel is using, but each file system may represent its metadata differently. Thus, the VFS has its own representation of a file, which is called the ==vnode== ("virtual inode"). 
 
 <Extra title="`vnode` struct">
 
@@ -706,7 +706,7 @@ To implement multicore, we need synchronization between cores:
 - Read-copy-update (RCU)
 - Decoupled OS data structures between cores
 
-### Virtualiztion
+### Virtualization
 
 In emulation, there is an emulator process that translates instructions from the guest OS to the host OS. It can be used for any OS and any hardware.
 
@@ -743,9 +743,9 @@ Compared to x86, ARM64 has many more registers used for specific tasks.
 | Return address          | The `call` instruction pushes the return address onto the stack.          | The `bl` ("branch with link") instruction puts the return address into `lr`, and `ret` jumps to whatever is in `lr`. |
 | Arguments and return values         | Arguments are stored on the stack and return values are stored in `%rax`. | The first eight arguments go into `x0` to `x7`. The return value comes back in `x0` |
 
-Additionally, ARM64 instructions are more specific than those in x86-65:
+Additionally, ARM64 instructions are more specific than those in x86-64:
 - ARM64 has special system registers which control the CPU. Only special `mrs` (read) and `msr` (write) instructions can read and write to system registers.
-- x86-64 uses `mov` instructions to move data to and from registers. ARM64 requires you to use explicit `lrd` (load) and `str` (store) instructions to load and store from memory.
+- x86-64 uses `mov` instructions to move data to and from registers. ARM64 requires you to use explicit `ldr` (load) and `str` (store) instructions to load and store from memory.
 - x86-64 instructions can vary in length, while each ARM64 instruction is exactly 4 bytes.
 
 ### ARM64 Exception Levels
@@ -778,7 +778,7 @@ In ARM64, many system registers have distinct instances per exception level. `EL
 
 | Register    | Name                              | Description                                                                                                                                                    |
 |-------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `SPSR_ELX`  | ==Saved program status register== | Used to hold the state of the process (`PSTATE`). Its low four bits select teh exception level and the stack pointer to return to.                             |
+| `SPSR_ELX`  | ==Saved program status register== | Used to hold the state of the process (`PSTATE`). Its low four bits select the exception level and the stack pointer to return to.                             |
 | `ELR_ELX`   | ==Exception link register==       | Contains the address to resume execution at. It is set by the hardware on an exception and set by the kernel when doing a context switch.                      |
 | `ESR_ELX`   | Exception syndrome register       | Contains why the exception happened                                                                                                                            |
 | `FAR_ELX`   | Fault address register            | Contains The address that caused the memory fault                                                                                                              |
@@ -791,10 +791,10 @@ In ARM64, many system registers have distinct instances per exception level. `EL
 ### ARM64 Exception Handling
 
 ARM64 has 4 different exception types:
-1. Synchronous exception: caused by the instruction the CPU is executing (page fault, illegal instructinos, system calls)
+1. Synchronous exception: caused by the instruction the CPU is executing (page fault, illegal instructions, system calls)
 2. Interrupt requests (IRQs): caused by something outside of the CPU
 3. Fast interrupts (FIQs): high-priority interrupts
-4. System errors (SErrors): casued by the hardware itself
+4. System errors (SErrors): caused by the hardware itself
 
 When an interrupt occurs, the CPU will:
 1. Finish the current instruction

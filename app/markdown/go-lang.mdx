@@ -26,7 +26,8 @@ byte // alias for uint8
 rune // alias int32
 ```
 
-Variables declared without an explicit initial value are given their zero value (`0`, `false`, `""`).
+Variables declared without an explicit initial value are given their zero value (`0`, `false`, `""`). 
+More complex types like pointers, slices, maps, channels, functions, and interfaces have the zero value `nil`.
 
 Assignment between items of different types requires explicit conversion.
 The expression `T(v)` converts the value `v` to the type `T`. 
@@ -167,17 +168,14 @@ default:
 }
 ```
 
-A `defer` statement pushes a function call onto a stack, which executes when the surrounding function returns. The deferred calls are executed in LIFO order.
+A `defer` statement pushes a function call onto a stack, which executes when the surrounding function returns. The deferred calls are executed in LIFO order. This is useful for dropping mutexes.
 
 ```go
 func main() {
-	fmt.Println("counting")
-
-	for i := 0; i < 10; i++ {
-		defer fmt.Println(i)
-	}
-
-	fmt.Println("done")
+    ...
+	mtx.Lock()
+	defer mtx.Unlock()
+    ...
 }
 ```
 
@@ -237,10 +235,14 @@ m["Alice"] = 5
 m["Bob"] = 10 
 ```
 
-To test that a key is present:
+To test that a key is present, the standard check is:
 
-```
-elem, ok = m[key]
+```go
+if elem, ok := m[key]; ok {
+    // Key exists
+} else {
+    // Key does not exist
+}
 ```
 
 ### Pointers
@@ -355,6 +357,14 @@ type List[T any] struct {
 ```
 
 ### Errors
+
+Some functions may return `(val, err)`. The conventional way to handle errors in Go is with this syntax: 
+
+```go
+if _, err := f(); err != nil {
+    return err
+}
+```
 
 To return a basic, static text error message, use the `errors` package.
 

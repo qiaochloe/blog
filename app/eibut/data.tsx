@@ -1,3 +1,4 @@
+import SmartLink from "app/components/SmartLink";
 export type Project = {
   title: string;
   summary: React.ReactNode;
@@ -16,10 +17,10 @@ export const projects: Project[] = [
         connections and crash the server under load. bph-site solves this by
         moving the WebSocket server out of the main application. It has been
         used by 6+ puzzlehunts and over 7,000 participants, including{" "}
-        <a href="https://www.brownpuzzlehunt.com">Brown Puzzlehunt</a>,{" "}
-        <a href="https://puzzlethon.brownpuzzleclub.com">Puzzlethon</a>,{" "}
-        <a href="https://penchantpuzzlehunt.com">Penchant Hunt</a>, and{" "}
-        <a href="https://www.mitmysteryhatch.com">MIT Mystery Hatch</a>.
+        <SmartLink href="https://www.brownpuzzlehunt.com">Brown Puzzlehunt</SmartLink>,{" "}
+        <SmartLink href="https://puzzlethon.brownpuzzleclub.com">Puzzlethon</SmartLink>,{" "}
+        <SmartLink href="https://penchantpuzzlehunt.com">Penchant Hunt</SmartLink>, and{" "}
+        <SmartLink href="https://www.mitmysteryhatch.com">MIT Mystery Hatch</SmartLink>.
       </>
     ),
     repo: "https://github.com/brown-puzzle-hq/bph-site",
@@ -63,9 +64,9 @@ export const projects: Project[] = [
     summary: (
       <>
         I worked on Connections-inspired interactive puzzle called{" "}
-        <a href="https://2025.puzzlethon.brownpuzzleclub.com/puzzle/the-moo-york-times">
+        <SmartLink href="https://2025.puzzlethon.brownpuzzleclub.com/puzzle/the-moo-york-times">
           Moo York Times
-        </a>
+        </SmartLink>
         .
       </>
     ),
@@ -77,21 +78,21 @@ export const projects: Project[] = [
     summary: (
       <>
         I built a{" "}
-        <a href="https://2025.brownpuzzlehunt.com/puzzle">
+        <SmartLink href="https://2025.brownpuzzlehunt.com/puzzle">
           massive interactive map
-        </a>{" "}
+        </SmartLink>{" "}
         and implemented the interactive puzzles{" "}
-        <a href="https://2025.brownpuzzlehunt.com/puzzle/two-guards-two-doors">
+        <SmartLink href="https://2025.brownpuzzlehunt.com/puzzle/two-guards-two-doors">
           Two Guards, Two Doors
-        </a>
+        </SmartLink>
         ;{" "}
-        <a href="https://2025.brownpuzzlehunt.com/puzzle/two-guards-river">
+        <SmartLink href="https://2025.brownpuzzlehunt.com/puzzle/two-guards-river">
           Two Guards, Two Doors, a Boat, a River, and a Cabbage
-        </a>
+        </SmartLink>
         ; and{" "}
-        <a href="https://2025.brownpuzzlehunt.com/puzzle/one-guard-screen">
+        <SmartLink href="https://2025.brownpuzzlehunt.com/puzzle/one-guard-screen">
           One Guard, Two Doors, and a Screen
-        </a>
+        </SmartLink>
         .
       </>
     ),
@@ -104,17 +105,17 @@ export const projects: Project[] = [
     summary: (
       <>
         I built a{" "}
-        <a href="https://2024.puzzlethon.brownpuzzleclub.com/map">
+        <SmartLink href="https://2024.puzzlethon.brownpuzzleclub.com/map">
           Fog of War map
-        </a>{" "}
+        </SmartLink>{" "}
         and a jigzaw canvas for{" "}
-        <a href="https://2024.puzzlethon.brownpuzzleclub.com/puzzle/carberry">
+        <SmartLink href="https://2024.puzzlethon.brownpuzzleclub.com/puzzle/carberry">
           Josiah Carberry, Ph.D.
-        </a>{" "}
+        </SmartLink>{" "}
         and{" "}
-        <a href="https://2024.puzzlethon.brownpuzzleclub.com/puzzle/carberry-2">
+        <SmartLink href="https://2024.puzzlethon.brownpuzzleclub.com/puzzle/carberry-2">
           Josiah Carberry, Ph.D., Ph.D.
-        </a>
+        </SmartLink>
       </>
     ),
     link: "https://2024.puzzlethon.brownpuzzleclub.com",

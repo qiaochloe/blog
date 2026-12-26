@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { formatDate } from "app/utils/format";
-import Link from "next/link";
+import SmartLink from "app/components/SmartLink";
 import MarkdownIt from "markdown-it";
 import { ExternalLink, Calendar, ArrowDownAZ, Star } from "lucide-react";
 
@@ -196,7 +196,7 @@ function PostRow({ post, md }: { post: Post; md: MarkdownIt }) {
         )}
       </div>
       <h2>
-        <Link
+        <SmartLink
           href={post.data.isExternalLink ? post.slug : `/${post.slug}`}
           className="text-neutral-900 tracking-tight inline-flex hover:underline space-x-1"
         >
@@ -208,7 +208,7 @@ function PostRow({ post, md }: { post: Post; md: MarkdownIt }) {
           {post.data.isExternalLink && (
             <ExternalLink className="size-3 text-neutral-500" />
           )}
-        </Link>
+        </SmartLink>
       </h2>
       <p className="text-neutral-600 tracking-tight text-sm hidden sm:block">
         {formatDate(post.data.updatedAt ?? post.data.publishedAt)}

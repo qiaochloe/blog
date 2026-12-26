@@ -2,7 +2,7 @@
 title: "*System Design Interview* Notes"
 summary: "Web Architecture • Rate Limiter • Key Value Store • Unique ID Generator • URL Shortener"
 publishedAt: "2025-12-20"
-updatedAt: "2026-08-24"
+updatedAt: "2026-12-07"
 kind: book
 ---
 
@@ -19,6 +19,125 @@ To fulfill a request, application servers may query a database, cache, or other 
 ![Web architecture](/system-design-interview/web-architecture.jpeg)
 
 Application servers may also use a **message queue** to offload tasks to background workers. A message queue enables asynchronous communication by decoupling task producers from consumers, allowing each to scale independently. In production, queues are typically backed by a durable broker, such as Redis, RabbitMQ, or Kafka, that manages message storage, delivery, and coordination between workers.
+
+## Web Protocols
+
+### HTTP/HTTPS
+
+An HTTP **request** has three parts:
+1. Request line: specifies the method, resource path, and protocol version 
+2. Headers: metadata such as authorization tokens, browser identifiers, and accepted data formats
+3. Body: data payload
+
+Common HTTP request methods include:
+- `GET`: retrieve a resource
+- `POST`: create a new resource
+- `PUT`: update an existing resource
+- `PATCH`: partially update an existing resource
+- `DELETE`: remove a resource
+
+An HTTP **response** has three parts:
+1. Status line: specifies the protocol version, status code, and text phrase
+2. Headers: metadata 
+3. Body: data payload
+
+Status codes are often organized in success (2xx), moved (3xx), client error (4xx), and server error (5xx).
+
+Common Status Codes:
+- `200 OK`: request was successful
+- `201 Created`: request was successful and resource was created
+- `302 Found`: resource has been moved temporarily
+- `301 Moved Permanently`: resource has been moved temporarily
+- `404 Not Found`: resource not found
+- `401 Unauthorized`: resource requires authentication
+- `403 Forbidden`: server refused to authorized it
+- `429 Too Many Requests`: client has sent too many requests
+- `500 Server Error`: server encountered an error
+- `502 Bad Gateway`: server received invalid response from upstream server
+
+### API Paradigms over HTTP/HTTPS
+
+There are three main paradigms of APIs over HTTP: REST, GraphQL, and gRPC.
+
+- REST is a protocol that allows the client to perform actions on resources via standard HTTP methods. It is the most general-use API framework. However, it is not the most performant, and can cause over-fetching (getting too much data) or under-fetching (requiring multiple round-trips).
+
+- GraphQL is a query langauge that allows a client to precisely request the data they need within the unified graph schema. This makes it easier to write complex API requests, avoiding under-fetching and over-fetching. It is best used for mobile apps with complex frontends.
+
+- RPC is a protocol that allows the client to run code on a remote machine as if it was running it locally. It is highly performant and great for microservices architectures where services need to communicate with each other efficiently. It is generally not used for public-facing APIs, especially for clients outside of our control, because it is harder to expose as public endpoints.
+
+  gRPC is a RPC framework from Google that uses HTTP/2 and Protocol Buffers. Protocol Buffers have a rigid schema that allows for a more efficient serialization than JSON. 
+
+Note that each of these API paradigms operate over HTTP/HTTPS and comes with the overhead of running the TCP handshake and TLS handshake. There are better ways to stream or push data to the client.
+
+### Server-Sent Events (SSE)
+
+Server-Sent Events (SSE) is a spec defined on top of HTTP that allows a server to push many messages to the client over a single HTTP connection. 
+
+We can't keep an SSE connection open for too long because the server will close the connection. Thus, the SSE standard also defines an `EventSource` object that will automatically reconnect with the ID of the last message received. Servers are expected to keep track of messages that may have been missed while the client was disconnected and resend them.
+
+### WebSockets
+
+WebSockets provided a persistent connection between client and server, allowing for bidirectional communication. Both server and client can push data to each other.
+
+The process is:
+1. Client initiates WebSocket handshake over HTTP (over TCP)
+2. Connection upgrades to WebSocket protocol
+3. Both client and server can push messages to each other
+4. The connection stays open until closed
+
+Note that the infrastructure required to support WebSockets can be expensive, and stateful connections will have a lot of overhead.
+
+### WebRTC
+
+WebRTC enables peer-to-peer communication between browsers without requiring an intermediary server. They are good for collaborative applications like video and audio calling, conferencing, and document editors. WebRTC uses UDP.
+
+Clients talk to a "signaling server" which keeps track of available peers and their connection information. Once a client has the connection information, they can try to establish a direct connection.
+
+In practice, most clients don't allow inbound connections for security reasons, and most users are behind a NAT (network address translation). The WebRTC standard has two methods to work around these restrictions:
+1. STUN (Session Traversal Utilities for NAT) is a protocol and a set of techniques (like hole punching) which allows peers to establish publicly routable addresses and ports 
+2. TURN (Traversal Using Relays around NAT) is a relay service which bounces requests through a central server which can then be routed to the appropriate peer
+
+This leads to 4 steps to a WebRTC connection:
+1. Clients connect to a central signaling server to learn about their peers
+2. Clients reach out to a STUN server to get their public IP address and port
+3. Clients share this information on the signaling server
+4. Clients establish a direct peer-to-peer connection  
+5. If this does not work, fall back to TURN server
+
+
+## Load Balancers
+
+### Client-Side Load Balancing
+
+With client-side load balancing, the client queries for available servers and decides which server to talk to. The client will need to periodically sync their list of servers with the server registry.
+
+The benefit of client-side load balancing is that it's fast, since we don't need to use a full network hop to get routed to the right server on very request.
+
+One example of "client-side" load balancing is DNS. When we make a request for a domain name, the DNS may return a rotated list of IP addresses for the domain. Because each client gets a different ordering of IP addresses, they're also going to hit different servers. 
+
+This behavior of the DNS is also why we don't have a single point of failure with a load balancer. We can set up multiple load balancers and have the DNS rotate between them. If one of the load balancers goes down, clients will automatically start trying the other one.
+
+## Proxies
+
+A forward proxy sits in front of clients. It intercepts a client's request, gets the data using its own IP address, and routes it back to the client. Forward proxies can be used to hide IP addresses, filter web content, or bypass browsing restrictions.
+
+A reverse proxy sits in front of servers. It intercepts a client's request and decides whether or not to forward it to the server. Reverse proxies can be used for load balancing, protection from DDoS attack, caching, and SSL encryption or decryption.
+
+An API gateway is a reverse proxy between client applications and a collection of backend microservices.
+
+## Firewalls
+
+A firewall is a system that controls traffic between a trusted network and an untrusted network. It decides whether to allow incoming and outgoing traffic to pass through. 
+
+    - A proxy-based firewall (L7) sits directly between clients and servers. Because it directly inspects packets, it can increase latency.
+
+    - A stateful firewall (L3 & L4) saves information regarding open connections and uses this information to determine whether or not to let packets through. Because they do not inspect every packet, stateful firewalls are faster than proxy-based firewalls. 
+
+    - A next-generation firewall (NGFW) has a lot of additional features, such as deep packet inspection (DPI), application awareness, and identity awareness.
+
+    - A web application firewall (WAF) is a type of reverse proxy which protects web applications from *malicious users*. Examples of user attacks include cross-site forgery, cross-site-scripting (XSS), and SQL inject.
+
+    - A firewall-as-a-service (FWaaS) delivers firewall capabilities via the cloud.
 
 ## Rate Limiter
 
@@ -102,10 +221,7 @@ The **CAP theorem** states that a distributed system can only guarantee two of t
 
 **Data replication** increases availability and fault-tolerance by storing multiple copies of data on different nodes. However, it increases storage costs and complicates consistency.
 
-One common approach to partitioning and replication is **consistent hashing**.
-1. Create a hash rings with virtual nodes
-2. Partition data on the first node found on the hash ring
-2. Replicate data across the first $N$ unique nodes found on the hash ring
+One common approach to partitioning and replication is **consistent hashing**, which places nodes and keys on a ring and stores each key on the next $N$ unique nodes clockwise. See [consistent hashing](/csci-1270#consistent-hashing).
 
 ### Consistency Models
 
@@ -166,7 +282,21 @@ To implement URL shortening, there are two options:
 
 To implement URL redirecting, the system should look up the original URL from the database using the unique key and return a 301 redirect response to the client.
 
+## Designing YouTube
+
+- Video data should be stored in object store, metadata should be stored in database
+- Need service to store raw video, encode the video, and store encoded video
+- To decrease latency, stream load video in chunks
+- Client code should also clean up memory that is not needed anymore to not crash the browser
+- CDNs
+
+## Other
+
+A durable execution engine automatically saves program progress so that code can survive crashes or timeouts without losing state. The engine also handles complex timeout and retry logic.  
+
 ## References
 
-- [System Design Interview](https://www.goodreads.com/book/show/54109255-system-design-interview-an-insider-s-guide)
+- [System Design Interview](https://www.goodreads.com/book/show/54109255-system-design-interview-an-insider-s-guide) is a really nice book to start with.
 - [Redis will finally make sense after this video](https://www.youtube.com/watch?v=S7_SOmxO5DA&list=WL&index=38)
+- [Networking Essentials](https://www.hellointerview.com/learn/system-design/core-concepts/networking-essentials)
+- [What is a firewall? How network firewalls work](https://www.cloudflare.com/learning/security/what-is-a-firewall/)
