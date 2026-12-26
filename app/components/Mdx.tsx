@@ -25,6 +25,7 @@ import ClimbingCalendar from "./ClimbingCalendar";
 import { Extra } from "./Extra";
 import { UVMappingDemo } from "./UVMappingDemo";
 import { TriangleFilterDemo } from "./TriangleFilterDemo";
+import { SpecialDelivery } from "./special-delivery/SpecialDelivery";
 
 function Table({ data }) {
   let headers = data.headers.map((header, index) => (
@@ -123,6 +124,7 @@ let components = {
   PuzzlethonHinting,
   PuzzlethonMap,
   PuzzlethonCarberry,
+  SpecialDelivery,
   // Algorithms
   KahnAlgorithmDemo,
   DFSTopoSortDemo,
