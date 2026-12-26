@@ -1,0 +1,87 @@
+import { Card, ReviewStore } from "./ReviewStore";
+import type { Definition, Preview } from "./reading/ReadClient";
+import type { Level } from "./WordScheduler";
+
+// What is done and what is left today.
+export type Today = {
+  words: { cards: WordCard[]; done: boolean };
+  reading: {
+    done: boolean;
+    books: number;
+    // The next chapter with its book's title, or null when every chapter is
+    // read.
+    next: (Preview & { title: string }) | null;
+  };
+  question: { card: Card | null; done: boolean };
+  // Every day with an answer, a word review or reading. A day is here once
+  // for each of the three.
+  dates: string[];
+};
+
+// A word to review, in the sentence from the novel. gaps are the days until it
+// comes back for each rating.
+export type WordCard = {
+  id: number;
+  word: string;
+  entries: Definition[];
+  sentence: string;
+  gaps: number[];
+};
+
+// A word on the word list, with the chapter it was first highlighted in.
+export type ListedWord = {
+  id: number;
+  word: string;
+  entries: Definition[];
+  sentence: string;
+  bookId: number;
+  book: string;
+  chapter: number;
+  chapterTitle: string;
+  due: string;
+  level: Level;
+};
+
+// Requests from the daily pages. A cookie that scripts cannot read says who is
+// asking.
+export class ReviewUser {
+  private static async post(path: string, body: object) {
+    return fetch(`/api/daily/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+  }
+
+  // Returns false if no one has this pin.
+  static async login(pin: string): Promise<boolean> {
+    const res = await ReviewUser.post("login", { pin });
+    try {
+      // Older versions kept the pin and name here.
+      localStorage.removeItem("review-user-v2");
+      localStorage.removeItem("review-user-v3");
+    } catch {}
+    return res !== null && res.ok;
+  }
+
+  static async logout() {
+    await fetch("/api/daily/login", { method: "DELETE" }).catch(() => null);
+  }
+
+  static async answer(cardId: string, answer: string): Promise<boolean> {
+    const date = ReviewStore.today();
+    const res = await ReviewUser.post("answer", { cardId, date, answer });
+    return res !== null && res.ok;
+  }
+
+  // A word that is no longer due was already graded, so that counts as saved.
+  static async grade(card: WordCard, rating: number): Promise<boolean> {
+    const date = ReviewStore.today();
+    const res = await ReviewUser.post("words", {
+      id: card.id,
+      date,
+      rating,
+    });
+    return res !== null && (res.ok || res.status === 409);
+  }
+}

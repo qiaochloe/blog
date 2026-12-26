@@ -3,20 +3,14 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
-
-const NARROW_PATHS = new Set(["writings", "now", "rss", "projects"]);
-
-function isPostPage(pathname: string): boolean {
-  const segments = pathname.replace(/^\//, "").split("/").filter(Boolean);
-  return segments.length === 1 && !NARROW_PATHS.has(segments[0]);
-}
+import { PagePath } from "app/utils/page-path";
 
 export function BackToTopButton() {
   const pathname = usePathname();
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
-    if (!isPostPage(pathname)) return;
+    if (!PagePath.hasMargins(pathname)) return;
 
     const onScroll = () => {
       setShowTop(window.scrollY > 400);
@@ -27,7 +21,7 @@ export function BackToTopButton() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
-  if (!isPostPage(pathname)) return null;
+  if (!PagePath.hasMargins(pathname)) return null;
 
   return (
     <button

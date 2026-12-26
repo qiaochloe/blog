@@ -1,14 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-
-const NARROW_PATHS = new Set(["writings", "now", "rss", "projects"]);
+import { PagePath } from "app/utils/page-path";
 
 export function MaxWidthWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const segments = pathname.replace(/^\//, "").split("/").filter(Boolean);
-  const isPostPage = segments.length === 1 && !NARROW_PATHS.has(segments[0]);
-  const maxWidthClass = isPostPage
+  const maxWidthClass = PagePath.hasMargins(pathname)
     ? "max-w-7xl"
     : "max-w-[38rem]";
 

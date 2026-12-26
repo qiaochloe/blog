@@ -1,0 +1,95 @@
+// part is set when a phrase has no entry of its own and this is one word in it.
+export type Definition = {
+  pinyin: string;
+  definitions: string[];
+  part?: string;
+};
+
+export type Book = {
+  id: number;
+  title: string;
+  author: string;
+  url: string;
+  locked: boolean;
+  total: number;
+  // The first unread chapter, or null when the book is finished.
+  current: number | null;
+  // Its title, and whether the reader stopped partway in it.
+  chapter: string | null;
+  started: boolean;
+  // The last day a chapter was finished.
+  lastRead: string | null;
+};
+
+export type ChapterTitle = {
+  number: number;
+  title: string;
+  readOn: string | null;
+};
+
+// The next chapter to read in a book. started means the reader stopped partway,
+// and excerpt is the next lines, or empty when the chapter was never opened.
+export type Preview = {
+  book: number;
+  number: number;
+  chapter: string;
+  started: boolean;
+  excerpt: string;
+};
+
+export type Chapter = {
+  number: number;
+  title: string;
+  readOn: string | null;
+  // The paragraph to resume from.
+  stoppedAt: number | null;
+  // Paragraphs split into words.
+  paragraphs: string[][];
+  entries: Record<string, Definition[]>;
+  // Words in this chapter that were saved before and are not known yet.
+  past: string[];
+  // Every word in this chapter that was saved before, known or not.
+  saved: string[];
+};
+
+export type Highlight = { word: string; sentence: string };
+
+// Requests from the reading page. Each returns its data or an error message.
+export class ReadClient {
+  // Saving this many new words in a day counts as reading that day.
+  static readonly wordGoal = 10;
+
+  private static async send<T>(path: string, body?: object): Promise<T> {
+    const res = await fetch(`/api/daily/reading/${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+    return data;
+  }
+
+  static add(url: string) {
+    return ReadClient.send<{ id: number }>("books", { url });
+  }
+
+  static define(text: string) {
+    return ReadClient.send<{ entries: Definition[] }>(
+      `define?text=${encodeURIComponent(text)}`,
+    );
+  }
+
+  // Saves words. With a paragraph, the chapter stays open to resume there.
+  // Without one, the chapter is finished.
+  static submit(
+    book: number,
+    number: number,
+    date: string,
+    words: Highlight[],
+    stoppedAt: number | null,
+  ) {
+    const body = { book, number, date, words, stoppedAt };
+    return ReadClient.send<{ ok: true }>("submit", body);
+  }
+}
