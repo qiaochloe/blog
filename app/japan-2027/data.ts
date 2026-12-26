@@ -146,10 +146,23 @@ export const bookings: Booking[] = [
     href: "https://www.kaiyukan.com/",
   },
   {
+    emoji: "🦀",
+    what: "Kani Doraku",
+    when: "Jan 6",
+    q: "Kani Doraku Dotonbori Honten",
+  },
+  {
     emoji: "🍲",
     what: "Nanzenji Junsei",
     when: "Jan 7",
     q: "Nanzenji Junsei Kyoto",
+  },
+  {
+    emoji: "🥩",
+    what: "Mishima-tei",
+    when: "Jan 8",
+    q: "Mishima-tei Kyoto Teramachi",
+    note: "Sukiyaki lunch",
   },
   {
     emoji: "🍱",
@@ -159,10 +172,24 @@ export const bookings: Booking[] = [
     note: "No walk-ins",
   },
   {
-    emoji: "🍤",
-    what: "Tsunahachi Tsunohazuan",
+    emoji: "🍳",
+    what: "Teppan Diner Jaken",
     when: "Jan 11",
-    href: "https://www.tablecheck.com/en/shops/tunahachi-tunohazu/reserve",
+    q: "鉄板Diner JAKEN 新宿店",
+  },
+  {
+    emoji: "🍚",
+    what: "Hikiniku to Come",
+    when: "Jan 13",
+    href: "https://www.tablecheck.com/en/shops/hikinikutocome/reserve",
+    note: "Lunch, booking opens about 7 days ahead",
+  },
+  {
+    emoji: "🍣",
+    what: "Sushi Tokyo Ten",
+    when: "Jan 13",
+    href: "https://www.tablecheck.com/en/shops/sushitokyo-ten-shinjuku/reserve",
+    note: "Omakase dinner",
   },
 ];
 
@@ -210,7 +237,7 @@ export const days: Day[] = [
       { name: "Check in at HIVE", q: "Tokyo Guesthouse HIVE" },
       {
         name: "FamilyMart",
-        note: "open 24/7, 3 min away, try FamiChiki and grab a hand towel",
+        note: "open 24/7, 3 min away, try FamiChiki, an egg salad sandwich, and onigiri, and grab a hand towel",
         q: "FamilyMart Nihonbashi Kodenmacho",
       },
     ],
@@ -247,6 +274,11 @@ export const days: Day[] = [
       { name: "Nakamise at dusk", q: "Nakamise Shopping Street" },
     ],
     eat: [
+      {
+        name: "Cattlea",
+        note: "the original curry bread for breakfast in Morishita, fried around 7 AM, 11 AM, and 3 PM, check New Year hours",
+        q: "Cattlea bakery Morishita",
+      },
       {
         name: "Toriton",
         note: "Hokkaido conveyor sushi, ¥3,000",
@@ -337,6 +369,11 @@ export const days: Day[] = [
         note: "New Year's Eve soba, go mid-afternoon",
       },
       { name: "Kanda Matsuya", note: "backup soba nearby" },
+      {
+        name: "Kanda Daruma",
+        note: "taiyaki in Akihabara, 11 AM to 9 PM or until sold out",
+        q: "Taiyaki Kanda Daruma Akihabara",
+      },
     ],
   },
   {
@@ -361,6 +398,11 @@ export const days: Day[] = [
     eat: [
       { name: "Ichiran", note: "chains stay open", q: "Ichiran Harajuku" },
       { name: "Konbini", note: "stock up the night before", plain: true },
+      {
+        name: "Yoshinoya or Sukiya",
+        note: "gyudon with a raw egg, check the branch is open",
+        q: "gyudon Harajuku",
+      },
     ],
   },
   {
@@ -416,6 +458,11 @@ export const days: Day[] = [
       { name: "Ameyoko", note: "shops reopen" },
     ],
     eat: [
+      {
+        name: "Himitsudo",
+        note: "kakigori in Yanaka, near Hantei, check New Year hours",
+        q: "Himitsudo Yanaka",
+      },
       {
         name: "Hantei",
         note: "kushiage in a century-old house, ¥4,000",
@@ -480,6 +527,11 @@ export const days: Day[] = [
         note: "next door, shorter line",
         q: "Tengu kushikatsu Shinsekai",
       },
+      {
+        name: "Gozasoro",
+        note: "imagawayaki inside Osaka Station, 10 AM to 9 PM",
+        q: "Gozasoro Osaka Station",
+      },
     ],
   },
   {
@@ -513,6 +565,11 @@ export const days: Day[] = [
         note: "famous takoyaki stands at CityWalk, just outside the gate",
         q: "Osaka Takoyaki Museum Universal CityWalk",
       },
+      {
+        name: "Mitsuru",
+        note: "yakiniku dinner in Dotonbori, ¥5,000, open late",
+        q: "Kuroge Wagyu Yakiniku Dotonbori Mitsuru",
+      },
     ],
   },
   {
@@ -545,13 +602,18 @@ export const days: Day[] = [
         note: "retro food hall next to Kaiyukan",
         q: "Naniwa Kuishinbo Yokocho Tempozan",
       },
-      {
-        name: "Mizuno",
-        note: "okonomiyaki, no reservations",
-        q: "Mizuno okonomiyaki Dotonbori",
-      },
-      { name: "Fukutaro", note: "negiyaki, ¥2,500", q: "Fukutaro Sennichimae" },
       { name: "Takoyaki Wanaka", q: "Takoyaki Wanaka Sennichimae" },
+      {
+        name: "Hokkyokusei",
+        note: "omurice lunch in Shinsaibashi, opens 11:30 AM",
+        q: "Hokkyokusei Shinsaibashi",
+      },
+      {
+        name: "Kani Doraku",
+        note: "crab dinner, ¥8,000",
+        q: "Kani Doraku Dotonbori Honten",
+        book: true,
+      },
     ],
   },
   {
@@ -622,6 +684,27 @@ export const days: Day[] = [
       },
     ],
     eat: [
+      {
+        name: "Mishima-tei",
+        note: "sukiyaki lunch on Teramachi, ¥8,000",
+        q: "Mishima-tei Kyoto Teramachi",
+        book: true,
+      },
+      {
+        name: "Nishiki Market tamagoyaki",
+        note: "rolled omelet from the market stalls",
+        q: "tamagoyaki Nishiki Market Kyoto",
+      },
+      {
+        name: "Smart Coffee",
+        note: "purin in a retro cafe on Teramachi, 8 AM to 7 PM",
+        q: "Smart Coffee Kyoto Teramachi",
+      },
+      {
+        name: "Gion Kinana",
+        note: "kinako ice cream, go by 5 PM",
+        q: "Gion Kinana Kyoto",
+      },
       { name: "Honke Owariya", note: "soba since 1465" },
       { name: "Menya Inoichi", note: "dashi ramen" },
       { name: "Gogyo", note: "burnt miso ramen", q: "Kyoto Gogyo" },
@@ -749,12 +832,6 @@ export const days: Day[] = [
         q: "Honke Daiichi-Asahi Kyoto",
       },
       {
-        name: "Tsunahachi Tsunohazuan",
-        note: "tempura, ¥5,000",
-        href: "https://www.tablecheck.com/en/shops/tunahachi-tunohazu/reserve",
-        book: true,
-      },
-      {
         name: "Omoide Yokocho",
         note: "yakitori counters",
         q: "Omoide Yokocho Shinjuku",
@@ -763,6 +840,12 @@ export const days: Day[] = [
         name: "Ecchan Ramen",
         note: "late-night chuka soba in Kabukicho",
         q: "Ecchan Ramen Kabukicho",
+      },
+      {
+        name: "Teppan Diner Jaken",
+        note: "teppanyaki dinner in Shinjuku",
+        q: "鉄板Diner JAKEN 新宿店",
+        book: true,
       },
     ],
   },
@@ -799,12 +882,22 @@ export const days: Day[] = [
     ],
     eat: [
       {
+        name: "Shinpachi Shokudo",
+        note: "grilled fish breakfast in Nishi-Shinjuku, opens 7 AM",
+        q: "Shinpachi Shokudo Nishi-Shinjuku",
+      },
+      {
         name: "Sweet potato snacks",
         note: "Kawagoe's specialty, all along Kurazukuri Street",
         q: "sweet potato Kawagoe",
       },
       { name: "Ichinoya", note: "Kawagoe's famous eel", q: "Ichinoya Kawagoe" },
       { name: "Mutekiya", note: "tonkotsu ramen", q: "Mutekiya Ikebukuro" },
+      {
+        name: "Fuunji",
+        note: "tsukemen dinner in Shinjuku, ¥1,200, 5 PM to 9 PM",
+        q: "Fuunji Shinjuku",
+      },
     ],
   },
   {
@@ -837,10 +930,9 @@ export const days: Day[] = [
     ],
     eat: [
       { name: "Harajuku Gyoza Ro" },
-      { name: "Afuri", note: "yuzu ramen", q: "Afuri Harajuku" },
       {
         name: "Maisen",
-        note: "tonkatsu in an old bathhouse, ¥2,500",
+        note: "tonkatsu in an old bathhouse, ¥2,500, or a katsu sando from the takeaway window",
         q: "Maisen Aoyama Honten",
       },
       {
@@ -849,19 +941,26 @@ export const days: Day[] = [
         q: "Pepper Parlor Tokyu Plaza Shibuya",
       },
       {
-        name: "Sushi no Midori",
-        note: "sushi sets, ¥3,000",
-        q: "Sushi no Midori Shibuya",
-      },
-      {
-        name: "Renge no Gotoku",
-        note: "tantanmen with a fried pork cutlet, ¥1,150, cash only",
-        q: "Renge no Gotoku Shibuya",
-      },
-      {
         name: "Shibuya Yokocho",
         note: "food stall alley under Miyashita Park, 11 AM to 11 PM",
         q: "Shibuya Yokocho Miyashita Park",
+      },
+      {
+        name: "Kaikaina",
+        note: "cream and fruit sando in Omotesando",
+        q: "Kaikaina Omotesando",
+      },
+      {
+        name: "Hikiniku to Come",
+        note: "hambagu with rice and a raw egg for lunch",
+        href: "https://www.tablecheck.com/en/shops/hikinikutocome/reserve",
+        book: true,
+      },
+      {
+        name: "Sushi Tokyo Ten",
+        note: "omakase dinner in Shinjuku, ¥9,900",
+        href: "https://www.tablecheck.com/en/shops/sushitokyo-ten-shinjuku/reserve",
+        book: true,
       },
     ],
   },
@@ -888,11 +987,6 @@ export const days: Day[] = [
       { name: "Isetan", note: "last shopping", q: "Isetan Shinjuku" },
     ],
     eat: [
-      {
-        name: "Fuunji",
-        note: "tsukemen lunch in Shinjuku, ¥1,200",
-        q: "Fuunji Shinjuku",
-      },
       {
         name: "Isetan food hall",
         note: "snacks for the flight",
