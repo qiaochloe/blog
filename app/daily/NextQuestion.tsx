@@ -8,8 +8,8 @@ import ReviewCard from "./ReviewCard";
 import { Card } from "./ReviewStore";
 import { ReviewUser } from "./ReviewUser";
 
-// The next question. Saving an answer loads the one after it, but the answered
-// one stays until Next. The last one has no Next.
+// The daily question, then extras. Saving an answer loads the one after it, but
+// the answered one stays until the button is pressed. The last one has no button.
 export default function NextQuestion({
   card,
   onSaved,
@@ -147,7 +147,7 @@ function Question({
               disabled={loading}
               onClick={onNext}
             >
-              Next
+              Extra question
             </button>
           )}
         </>

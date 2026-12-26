@@ -24,7 +24,7 @@ export default function Today({ today, date }: { today: State; date: string }) {
     question: question.done,
   });
   // A question answered here stays open, so its answer can be read. One done
-  // before the page opened is a single line, until the next one is asked for.
+  // before the page opened is a single line, until an extra one is asked for.
   const [closed, setClosed] = useState(question.done || !question.card);
 
   // Something with nothing to do counts as done.
@@ -56,7 +56,7 @@ export default function Today({ today, date }: { today: State; date: string }) {
             done
             more={
               question.card
-                ? { text: "Next question", onClick: () => setClosed(false) }
+                ? { text: "Extra question", onClick: () => setClosed(false) }
                 : undefined
             }
           />

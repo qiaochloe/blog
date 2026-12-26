@@ -1,7 +1,7 @@
 import { ReviewDb } from "app/daily/ReviewDb";
 import { Session } from "app/daily/Session";
 
-// Saves an answer to a card in the stream.
+// Saves an answer to a daily or extra question.
 export async function POST(request: Request) {
   const session = await Session.current();
   if (!session) return Response.json({ error: "Unknown pin" }, { status: 401 });

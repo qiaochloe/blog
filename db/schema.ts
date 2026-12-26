@@ -28,20 +28,26 @@ export const users = table("users", {
   name: text().notNull(),
 });
 
-// The stream of problems. Everyone works through it in position order at
-// their own pace. Cards are only appended, never reordered or deleted.
+// Questions, shared by everyone. A card with a date is the daily question for
+// that day and stays hidden until then. Past dailies and cards with no date are
+// extras. Cards are only appended, never reordered or deleted.
 // kind is free text such as note, leetcode or proof.
-export const cards = table("cards", {
-  id: text().primaryKey(),
-  position: integer().generatedAlwaysAsIdentity(),
-  kind: text().notNull(),
-  note: text(),
-  topic: text().notNull(),
-  question: text().notNull(),
-  answer: text(),
-  points: text().array().notNull().default([]),
-  link: text(),
-});
+export const cards = table(
+  "cards",
+  {
+    id: text().primaryKey(),
+    position: integer().generatedAlwaysAsIdentity(),
+    date: date(),
+    kind: text().notNull(),
+    note: text(),
+    topic: text().notNull(),
+    question: text().notNull(),
+    answer: text(),
+    points: text().array().notNull().default([]),
+    link: text(),
+  },
+  (t) => [uniqueIndex().on(t.date)],
+);
 
 export const answers = table(
   "answers",

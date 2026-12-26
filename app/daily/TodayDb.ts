@@ -12,7 +12,7 @@ export class TodayDb {
         WordDb.dates(pin),
         ReadDb.next(pin),
         ReadDb.dates(pin),
-        ReviewDb.next(pin),
+        ReviewDb.next(pin, date),
         ReviewDb.log(pin),
       ],
     );
@@ -23,7 +23,11 @@ export class TodayDb {
         done: cards.length === 0 && wordDates.includes(date),
       },
       reading: { ...reading, done: readDates.includes(date) },
-      question: { card, done: answerDates.includes(date) },
+      // An extra does not count while the daily question is still waiting.
+      question: {
+        card,
+        done: answerDates.includes(date) && card?.date !== date,
+      },
       dates: [...answerDates, ...wordDates, ...readDates],
     };
   }

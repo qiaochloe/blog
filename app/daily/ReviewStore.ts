@@ -1,5 +1,7 @@
 export type Card = {
   id: string;
+  // The day this is the daily question, or null for an extra.
+  date: string | null;
   kind: string;
   note: string | null;
   topic: string;

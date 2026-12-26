@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { and, asc, eq, inArray, notExists } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import { answers, cards, users } from "db/schema";
 import { Card, Entry } from "./ReviewStore";
 
@@ -38,6 +38,7 @@ export class ReviewDb {
   // Cards are selected without their position, which the client does not use.
   static readonly fields = {
     id: cards.id,
+    date: cards.date,
     kind: cards.kind,
     note: cards.note,
     topic: cards.topic,
@@ -55,21 +56,25 @@ export class ReviewDb {
       .where(inArray(cards.id, ids));
   }
 
-  // The first card in the stream this user has not answered, or null.
-  static async next(pin: string): Promise<Card | null> {
+  // The next card this user has not answered, or null. The daily question for
+  // the date comes first, then missed ones from the newest, then extras.
+  static async next(pin: string, date: string): Promise<Card | null> {
     const db = ReviewDb.db();
     const rows = await db
       .select(ReviewDb.fields)
       .from(cards)
       .where(
-        notExists(
-          db
-            .select()
-            .from(answers)
-            .where(and(eq(answers.pin, pin), eq(answers.cardId, cards.id))),
+        and(
+          or(isNull(cards.date), lte(cards.date, date)),
+          notExists(
+            db
+              .select()
+              .from(answers)
+              .where(and(eq(answers.pin, pin), eq(answers.cardId, cards.id))),
+          ),
         ),
       )
-      .orderBy(asc(cards.position))
+      .orderBy(sql`${cards.date} desc nulls last`, asc(cards.position))
       .limit(1);
     return rows[0] ?? null;
   }
