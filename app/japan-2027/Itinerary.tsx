@@ -222,15 +222,57 @@ export default class Itinerary {
           {day.stay?.map((line) => (
             <li key={line}>🏨 {line}</li>
           ))}
-          {day.go.map((line) => (
-            <li key={line}>🚇 {line}</li>
-          ))}
+          {day.go.map((step) =>
+            typeof step === "string" ? (
+              <li key={step}>🚇 {step}</li>
+            ) : (
+              <li key={step.name}>
+                🚄 <Itinerary.Name place={step} city={day.city} />
+                {step.note && (
+                  <div className="pl-5 text-neutral-500">{step.note}</div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Itinerary.Places label="👀 Do" places={day.do} city={day.city} />
           <Itinerary.Places label="🍜 Eat" places={day.eat} city={day.city} />
         </div>
       </article>
+    );
+  }
+
+  // A place's time, link, and badges on one line.
+  static Name({ place, city }: { place: Place; city: City }) {
+    return (
+      <>
+        {place.time && (
+          <span className="mr-1.5 rounded bg-neutral-100 px-1.5 py-px text-xs font-medium tabular-nums text-neutral-700">
+            {place.time}
+          </span>
+        )}
+        {place.plain ? (
+          <span className="font-medium">{place.name}</span>
+        ) : (
+          <SmartLink
+            href={Itinerary.href(place, city)}
+            className={Itinerary.link}
+          >
+            {place.name}
+          </SmartLink>
+        )}
+        {place.star && (
+          <span className="ml-1" title="Booked">
+            ⭐
+          </span>
+        )}
+        {place.book && (
+          <span className="ml-1.5 rounded bg-slate-blue-100 px-1.5 py-px text-xs text-slate-blue-800">
+            book
+          </span>
+        )}
+      </>
     );
   }
 
@@ -251,31 +293,7 @@ export default class Itinerary {
         <ul className="mt-1.5 space-y-2 text-sm">
           {places.map((place) => (
             <li key={place.name}>
-              {place.time && (
-                <span className="mr-1.5 rounded bg-neutral-100 px-1.5 py-px text-xs font-medium tabular-nums text-neutral-700">
-                  {place.time}
-                </span>
-              )}
-              {place.plain ? (
-                <span className="font-medium">{place.name}</span>
-              ) : (
-                <SmartLink
-                  href={Itinerary.href(place, city)}
-                  className={Itinerary.link}
-                >
-                  {place.name}
-                </SmartLink>
-              )}
-              {place.star && (
-                <span className="ml-1" title="Booked">
-                  ⭐
-                </span>
-              )}
-              {place.book && (
-                <span className="ml-1.5 rounded bg-slate-blue-100 px-1.5 py-px text-xs text-slate-blue-800">
-                  book
-                </span>
-              )}
+              <Itinerary.Name place={place} city={city} />
               {place.note && (
                 <div className="text-neutral-500">{place.note}</div>
               )}
