@@ -27,6 +27,8 @@ export function PeptideStep({
     >
       <LetterCell.Input
         value={cells[i]}
+        // The O is printed and is no amino acid code, so the full word can be typed.
+        skip="O"
         label={`Letter for amino acid ${i + 1}`}
         onChange={(text) => onChange(LetterCell.set(cells, i, text))}
       />

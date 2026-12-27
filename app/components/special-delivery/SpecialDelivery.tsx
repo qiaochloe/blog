@@ -49,7 +49,7 @@ const HINTS: Record<StepId, ReactNode[]> = {
   ],
 };
 
-// Solved puzzles turn into their molecule, so the page ends as the full pathway.
+// Solved puzzles show their molecule, so the page ends as the full pathway.
 export function SpecialDelivery() {
   const [progress, setProgress] = useState<Progress | null>(null);
 
@@ -75,10 +75,10 @@ export function SpecialDelivery() {
 
   const step = (id: StepId, body: (check: Check) => ReactNode) => {
     const reveal = solved[id];
-    if (reveal) return <Result reveal={reveal} />;
     return (
-      <Puzzle number={STEPS.indexOf(id) + 1} hints={HINTS[id]}>
-        {body(checkFor(id))}
+      <Puzzle number={STEPS.indexOf(id) + 1} hints={reveal ? [] : HINTS[id]}>
+        {body(reveal ? null : checkFor(id))}
+        {reveal && <Result reveal={reveal} />}
       </Puzzle>
     );
   };
@@ -88,10 +88,10 @@ export function SpecialDelivery() {
       {step("combine", (check) => (
         <>
           <div>Combine the structures. The name of the result is your answer.</div>
-          <div className="flex items-center justify-center gap-8 py-2">
-            <Molecule drawing={CLUE_DRAWINGS.alanine} label="First structure" />
-            <span>+</span>
-            <Molecule drawing={CLUE_DRAWINGS.phenol} label="Second structure" />
+          <div className="flex items-center justify-center gap-6 py-4 sm:gap-12">
+            <Molecule drawing={CLUE_DRAWINGS.alanine} label="First structure" scale={1.5} />
+            <span className="text-2xl">+</span>
+            <Molecule drawing={CLUE_DRAWINGS.phenol} label="Second structure" scale={1.5} />
           </div>
           <AnswerBox check={check} />
         </>
@@ -150,13 +150,14 @@ export function SpecialDelivery() {
         <>
           <Arrow label={solved.strand.moves} />
           <Vesicle>
-            {solved.energy ? (
+            {step("energy", (check) => (
+              <EnergyStep check={check} />
+            ))}
+            {solved.energy && (
               <Store.Board
                 placed={progress.placed}
                 onChange={(placed) => update(() => ({ placed }))}
               />
-            ) : (
-              step("energy", (check) => <EnergyStep check={check} />)
             )}
           </Vesicle>
         </>
@@ -188,11 +189,11 @@ export function SpecialDelivery() {
 
 function Result({ reveal }: { reveal: Reveal }) {
   return (
-    <div className="my-4 flex flex-col items-center gap-2" aria-live="polite">
+    <div className="flex flex-col items-center gap-2" aria-live="polite">
       {reveal.drawing && (
-        <Molecule drawing={reveal.drawing} label={`Structure of ${reveal.name}`} />
+        <Molecule drawing={reveal.drawing} label={`Structure of ${reveal.name}`} scale={1.5} />
       )}
-      <div className="font-semibold tracking-tight text-blue-slate-700">{reveal.name}</div>
+      <div className="font-semibold tracking-tight">{reveal.name}</div>
       {reveal.ending && <div className="mt-2 text-center">{reveal.ending}</div>}
     </div>
   );

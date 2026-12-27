@@ -5,14 +5,22 @@ import Button from "../Button";
 import TextBox from "../TextBox";
 import type { Drawing } from "./data";
 
-// Resolves to whether the guess was right.
-export type Check = (guess: string) => Promise<boolean>;
+// Resolves to whether the guess was right. It is null once the step is solved.
+export type Check = ((guess: string) => Promise<boolean>) | null;
 
-export function Molecule({ drawing, label }: { drawing: Drawing; label: string }) {
+export function Molecule({
+  drawing,
+  label,
+  scale = 1,
+}: {
+  drawing: Drawing;
+  label: string;
+  scale?: number;
+}) {
   return (
     <svg
       viewBox={`0 0 ${drawing.width} ${drawing.height}`}
-      width={drawing.width}
+      width={drawing.width * scale}
       role="img"
       aria-label={label}
       className="h-auto max-w-full"
@@ -59,8 +67,9 @@ export function Puzzle({
 }) {
   const [shown, setShown] = useState(0);
   return (
-    <section className="my-6 flex flex-col gap-4">
-      <div className="font-semibold tracking-tight text-blue-slate-700">Step {number}</div>
+    <section className="my-8 flex flex-col gap-5">
+      {/* The site styles h2 with a color and a margin that are too much here. */}
+      <h2 style={{ color: "inherit", margin: 0 }}>Step {number}</h2>
       {children}
       {hints.slice(0, shown).map((hint, i) => (
         <div key={i} className="text-sm text-neutral-600">
@@ -86,7 +95,7 @@ class Guess {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const send = async (guess: string) => {
-      if (busy) return;
+      if (busy || !check) return;
       setBusy(true);
       try {
         setError((await check(guess)) ? null : "Not quite.");
@@ -102,6 +111,7 @@ class Guess {
 export function AnswerBox({ check }: { check: Check }) {
   const [text, setText] = useState("");
   const { error, setError, send } = Guess.use(check);
+  if (!check) return null;
   return (
     <TextBox.Form
       action="Check"
@@ -148,12 +158,14 @@ export function LetterForm({
       }}
     >
       {children}
-      <div className="flex items-center gap-3">
-        <button className={Button.style} disabled={!ready}>
-          Check
-        </button>
-        {error && <span className="text-sm text-red-600">{error}</span>}
-      </div>
+      {check && (
+        <div className="flex items-center gap-3">
+          <button className={Button.style} disabled={!ready}>
+            Check
+          </button>
+          {error && <span className="text-sm text-red-600">{error}</span>}
+        </div>
+      )}
     </form>
   );
 }
@@ -168,11 +180,13 @@ export class LetterCell {
   static Input({
     value = "",
     size = 1,
+    skip = "",
     label,
     onChange,
   }: {
     value?: string;
     size?: number;
+    skip?: string;
     label: string;
     onChange: (text: string) => void;
   }) {
@@ -186,7 +200,8 @@ export class LetterCell {
         className="block h-8 w-full rounded-sm border-0 bg-neutral-100 p-0 text-center font-mono text-base uppercase outline-none focus:bg-neutral-200"
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
-          const text = e.target.value.replace(/[^a-z]/gi, "").toUpperCase().slice(0, size);
+          const letters = e.target.value.replace(/[^a-z]/gi, "").toUpperCase();
+          const text = letters.replace(skip, "").slice(0, size);
           onChange(text);
           if (text.length === size) LetterCell.move(e.target, 1);
         }}
