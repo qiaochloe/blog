@@ -11,7 +11,6 @@ export type Post = {
     [key: string]: any;
   };
   slug: string;
-  content: string;
 };
 
 type PostsListProps = {

@@ -10,6 +10,9 @@ function escapeXml(unsafe: unknown): string {
     .replace(/'/g, "&apos;");
 }
 
+// Built once per deploy, since posts only change with one.
+export const dynamic = "force-static";
+
 export async function GET() {
   const allWritings = getPosts();
 
