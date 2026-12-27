@@ -21,7 +21,6 @@ const externalLinks: Post[] = [
       isExternalLink: true,
     },
     slug: "https://2025.brownpuzzlehunt.com/wrapup",
-    content: "",
   },
 ];
 
@@ -67,14 +66,13 @@ export default class PageParts {
   }
 
   static AllWritings() {
-    // Notes show up in the list under a tag for their kind.
-    const posts = getPosts().map((post) => ({
-      ...post,
+    // Notes show up in the list under a tag for their kind. The text of each
+    // post is left out, since the whole list is sent to the browser.
+    const posts = getPosts().map(({ slug, data }) => ({
+      slug,
       data: {
-        ...post.data,
-        tags: post.data.kind
-          ? [...(post.data.tags ?? []), post.data.kind]
-          : post.data.tags,
+        ...data,
+        tags: data.kind ? [...(data.tags ?? []), data.kind] : data.tags,
       },
     }));
     return (

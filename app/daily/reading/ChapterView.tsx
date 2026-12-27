@@ -221,6 +221,7 @@ export default function ChapterView({
   );
 
   const last = chapter.number >= book.total;
+  // Links to it load the whole page once they are on screen, so it opens at once.
   const next = last
     ? { href: `/daily/reading/${book.id}`, text: "All chapters" }
     : { href: `/daily/reading/${book.id}/${chapter.number + 1}`, text: "Next chapter" };
@@ -294,7 +295,7 @@ export default function ChapterView({
                 Saved. Reviews start tomorrow.
               </span>
             )}
-            <Link href={next.href} prefetch={false} className={Button.style}>
+            <Link href={next.href} prefetch className={Button.style}>
               {next.text}
             </Link>
             <Link href="/daily" className={plain}>
@@ -312,7 +313,7 @@ export default function ChapterView({
           </Link>
         )}
         {saved === null && !last && (
-          <Link href={next.href} prefetch={false} className={plain}>
+          <Link href={next.href} prefetch className={plain}>
             Next
           </Link>
         )}

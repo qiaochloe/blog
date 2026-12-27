@@ -36,9 +36,10 @@ export default function ChapterPreview({
           {excerpt}
         </p>
       )}
+      {/* Loads the chapter ahead, unless its text is still being fetched. */}
       <Link
         href={href}
-        prefetch={false}
+        prefetch={excerpt !== ""}
         className={`${Button.style} mt-3 inline-block`}
       >
         {started ? "Resume" : "Read"}

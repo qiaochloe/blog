@@ -178,23 +178,31 @@ export class ReadDb {
     }
   }
 
+  private static mine(pin: string, bookId: number, number: number) {
+    return and(
+      eq(books.pin, pin),
+      eq(chapters.bookId, bookId),
+      eq(chapters.number, number),
+    );
+  }
+
   private static async row(pin: string, bookId: number, number: number) {
     const rows = await ReviewDb.db()
       .select({ chapter: chapters })
       .from(chapters)
       .innerJoin(books, eq(books.id, chapters.bookId))
-      .where(
-        and(
-          eq(books.pin, pin),
-          eq(chapters.bookId, bookId),
-          eq(chapters.number, number),
-        ),
-      );
+      .where(ReadDb.mine(pin, bookId, number));
     return rows[0]?.chapter ?? null;
   }
 
+  // Leaves out the text, which is large.
   static async title(pin: string, bookId: number, number: number) {
-    return (await ReadDb.row(pin, bookId, number))?.title ?? null;
+    const rows = await ReviewDb.db()
+      .select({ title: chapters.title })
+      .from(chapters)
+      .innerJoin(books, eq(books.id, chapters.bookId))
+      .where(ReadDb.mine(pin, bookId, number));
+    return rows[0]?.title ?? null;
   }
 
   // One chapter with its book, the past words in it, and how many words were
