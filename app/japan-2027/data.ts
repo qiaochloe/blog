@@ -503,13 +503,13 @@ export const days: Day[] = [
       },
       { name: "Ueno Park" },
       { name: "Ameyoko", note: "shops reopen" },
+      {
+        name: "B-PUMP Akihabara",
+        note: "bouldering after the museum, 10 AM to 9 PM, first day open after New Year",
+        q: "B-PUMP TOKYO Akihabara",
+      },
     ],
     eat: [
-      {
-        name: "Himitsudo",
-        note: "kakigori in Yanaka, near Hantei, check New Year hours",
-        q: "Himitsudo Yanaka",
-      },
       {
         name: "Hantei",
         note: "kushiage in a century-old house, ¥4,000",
@@ -746,6 +746,11 @@ export const days: Day[] = [
         q: "Shinkyogoku Shopping Street",
       },
       {
+        name: "ADSUMMUM Shinkyogoku",
+        note: "optional bouldering before dinner, 10 AM to 10 PM, in the arcade",
+        q: "Climbing Gym ADSUMMUM 新京極店",
+      },
+      {
         name: "Toka Ebisu",
         note: "festival at Kyoto Ebisu Shrine, open until 11 PM, 10 min walk from Pontocho",
         q: "Kyoto Ebisu Shrine",
@@ -791,7 +796,7 @@ export const days: Day[] = [
     title: "Fushimi Inari and Uji",
     city: "kyoto",
     photo: "fushimi-inari",
-    note: "Jason and Alex have the knife workshop. Everyone else can climb at Rocher Momoyama.",
+    note: "Jason and Alex have the knife workshop.",
     go: [
       "Keihan to Fushimi-Inari · 25 min",
       "JR Nara line to Uji · 20 min",
