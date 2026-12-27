@@ -24,7 +24,8 @@ export type Day = {
   note?: string;
   // Check-in and check-out times on the days we change hotels.
   stay?: string[];
-  go: string[];
+  // A plain step, or a booked ride with its time and seats.
+  go: (string | Place)[];
   do: Place[];
   eat: Place[];
 };
@@ -538,18 +539,17 @@ export const days: Day[] = [
     ],
     go: [
       "JR Sobu Rapid line Bakurocho to Tokyo · 30 min",
-      "Shinkansen Tokyo to Shin-Osaka · 2 h 27 min",
-      "Midosuji and Sakaisuji lines to Tengachaya · 35 min",
-      "Walk to Shinsekai · 15 min",
-    ],
-    do: [
       {
         name: "Nozomi 371 to Shin-Osaka",
         time: "11:09 AM",
         star: true,
-        note: "from Tokyo Station, arrives 1:36 PM, car 15, seats 15A to 15C and 16C",
+        note: "from Tokyo Station, arrives 1:36 PM (2 h 27 min), car 15, seats 15A to 15C and 16C",
         href: SMARTEX,
       },
+      "Midosuji and Sakaisuji lines to Tengachaya · 35 min",
+      "Walk to Shinsekai · 15 min",
+    ],
+    do: [
       {
         name: "Mt. Fuji",
         note: "right side of the train, 40 min after Shinagawa",
@@ -881,17 +881,16 @@ export const days: Day[] = [
     ],
     go: [
       "Taxi to Kyoto Station · 20 min",
-      "Shinkansen Kyoto to Tokyo · 2 h 14 min",
-      "JR Chuo line to Shinjuku · 15 min",
-    ],
-    do: [
       {
         name: "Nozomi 20 to Tokyo",
         time: "1:01 PM",
         star: true,
-        note: "from Kyoto Station, arrives 3:15 PM, car 6, seats 14A to 14D",
+        note: "from Kyoto Station, arrives 3:15 PM (2 h 14 min), car 6, seats 14A to 14D",
         href: SMARTEX,
       },
+      "JR Chuo line to Shinjuku · 15 min",
+    ],
+    do: [
       {
         name: "Kyoto Station souvenirs",
         note: "Kyoto sweets and matcha in Isetan's food hall",
