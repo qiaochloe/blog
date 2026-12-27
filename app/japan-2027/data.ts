@@ -120,6 +120,13 @@ export const bookings: Booking[] = [
     note: "Bags over 160 cm total need an oversized baggage seat",
   },
   {
+    emoji: "🍣",
+    what: "Nihonbashi Sushi Tsurikin",
+    when: "Dec 29",
+    q: "Nihonbashi Sushi Tsurikin",
+    note: "Booked, 6:30 PM dinner",
+  },
+  {
     emoji: "🥘",
     what: "Monja Kondo",
     when: "Dec 30",
@@ -208,7 +215,7 @@ export const before: Booking[] = [
   },
   {
     emoji: "📱",
-    what: "Download Google Maps, Google Translate, Tabelog, and Uber",
+    what: "Download Google Maps, Google Translate, Tabelog, SmartEX, and Uber",
   },
 ];
 
@@ -240,6 +247,11 @@ export const days: Day[] = [
         note: "open 24/7, 3 min away, try FamiChiki, an egg salad sandwich, and onigiri, and grab a hand towel",
         q: "FamilyMart Nihonbashi Kodenmacho",
       },
+      {
+        name: "7-Eleven",
+        note: "backup for supplies",
+        q: "7-Eleven Bakurocho Ekimae Nihonbashi",
+      },
     ],
     eat: [
       {
@@ -255,25 +267,48 @@ export const days: Day[] = [
     date: "Dec 29",
     weekday: "Tue",
     emoji: "🗼",
-    title: "Solamachi and Asakusa",
+    title: "Asakusa and Solamachi",
     city: "tokyo",
     photo: "skytree",
-    go: ["Toei Asakusa line to Oshiage · 15 min", "Walk to Asakusa · 20 min"],
+    note: "Leave HIVE at 9:30 AM. Head to dinner from Solamachi at 6 PM.",
+    go: ["Toei Asakusa line to Asakusa", "Walk to Solamachi at 1 PM · 20 min"],
     do: [
       {
-        name: "Solamachi",
-        note: "shops at the base of Skytree",
-        q: "Tokyo Solamachi",
+        name: "Nakamise and Senso-ji",
+        note: "10 AM",
+        q: "Nakamise Shopping Street",
       },
-      { name: "Sumida Aquarium", note: "penguins and jellyfish" },
       {
         name: "Kappabashi",
         note: "knife street",
         q: "Kappabashi Dougu Street",
       },
-      { name: "Nakamise at dusk", q: "Nakamise Shopping Street" },
+      {
+        name: "Samurai Ninja Museum",
+        note: "optional",
+        q: "Samurai Ninja Museum Asakusa",
+      },
+      {
+        name: "Sumida Aquarium",
+        note: "penguins and jellyfish, 2:30 PM, Jason has tickets",
+      },
+      {
+        name: "Solamachi",
+        note: "souvenirs at the base of Skytree, 4:30 PM",
+        q: "Tokyo Solamachi",
+      },
     ],
     eat: [
+      {
+        name: "Solamachi 31st floor",
+        note: "lunch with a view, 1:30 PM",
+        q: "Tokyo Solamachi",
+      },
+      {
+        name: "Nihonbashi Sushi Tsurikin",
+        note: "dinner, booked for 6:30 PM",
+        q: "Nihonbashi Sushi Tsurikin",
+      },
       {
         name: "Cattlea",
         note: "the original curry bread for breakfast in Morishita, fried around 7 AM, 11 AM, and 3 PM, check New Year hours",
@@ -309,14 +344,14 @@ export const days: Day[] = [
     title: "Comiket",
     city: "tokyo",
     photo: "big-sight",
-    note: "Bring snacks and small bills.",
+    note: "Bring water, snacks, and small bills. Picking something up can mean you're buying it, so ask first: 見てもいいですか? (mite mo ii desu ka)",
     go: [
       "Toei Asakusa line to Shimbashi, Yurikamome to Tokyo Big Sight · 45 min",
     ],
     do: [
       {
         name: "Comiket",
-        note: "arrive 11 AM or 12:30 PM to skip the line",
+        note: "10:30 AM to 4 PM, arrive at noon to skip the line, East halls first",
         q: "Tokyo Big Sight",
       },
       {
@@ -328,14 +363,19 @@ export const days: Day[] = [
     eat: [
       {
         name: "Toyosu Senkyaku Banrai",
-        note: "market food hall for breakfast, 3 Yurikamome stops past Big Sight",
+        note: "market food hall for an 11 AM lunch, 3 Yurikamome stops past Big Sight",
         q: "Toyosu Senkyaku Banrai",
       },
       {
         name: "Monja Kondo",
-        note: "monjayaki in Tsukishima, ¥3,000",
+        note: "monjayaki in Tsukishima around 6:30 PM, ¥3,000",
         q: "Monja Kondo Tsukishima",
         book: true,
+      },
+      {
+        name: "Tsukishima Monja Moheji",
+        note: "backup nearby",
+        q: "Tsukishima Monja Moheji Flagship",
       },
     ],
   },
@@ -347,14 +387,21 @@ export const days: Day[] = [
     title: "Akihabara and New Year's Eve",
     city: "tokyo",
     photo: "akihabara",
-    note: "Subways stop at the normal last train tonight. Walk back from Asakusa, 35 min.",
+    note: "Buy food for tomorrow. The last Asakusa line train back is 12:26 AM. After that, walk back from Asakusa, 35 min.",
     go: ["Walk to Akihabara · 20 min"],
     do: [
-      { name: "Akihabara", note: "Bokai's tour", q: "Akihabara Electric Town" },
-      { name: "Ameyoko", note: "year-end market, 15 min walk" },
+      {
+        name: "Akihabara",
+        note: "Bokai's tour, 10:30 AM to 6 PM",
+        q: "Akihabara Electric Town",
+      },
+      {
+        name: "Ameyoko",
+        note: "year-end market and dinner, 6:15 PM, 15 min walk",
+      },
       {
         name: "Senso-ji bell",
-        note: "108 rings at midnight, then first shrine visit",
+        note: "arrive by 9 PM, 108 rings at midnight, then first shrine visit",
         q: "Senso-ji",
       },
     ],
@@ -427,15 +474,22 @@ export const days: Day[] = [
       },
       { name: "Itoya", note: "stationery", q: "Itoya Ginza" },
       { name: "Uniqlo Ginza", note: "12-floor flagship" },
-      { name: "Muji Ginza", note: "flagship with a food floor" },
+      {
+        name: "Muji Ginza",
+        note: "flagship with a food floor, start here at 11 AM",
+      },
     ],
     eat: [
       {
         name: "Mitsukoshi food hall",
-        note: "10 AM to 6 PM",
+        note: "lunch at noon, 10 AM to 6 PM",
         q: "Ginza Mitsukoshi",
       },
-      { name: "Bairin", note: "tonkatsu since 1927", q: "Ginza Bairin" },
+      {
+        name: "Bairin",
+        note: "tonkatsu since 1927, 6 PM dinner, no reservations",
+        q: "Ginza Bairin",
+      },
       { name: "Ginza Kagari", note: "chicken paitan ramen" },
     ],
   },
@@ -451,7 +505,7 @@ export const days: Day[] = [
     do: [
       {
         name: "Tokyo National Museum",
-        note: "New Year taiko and lion dance",
+        note: "New Year taiko and lion dance, 9:30 AM to 5 PM",
         href: "https://www.tnm.jp/?lang=en",
       },
       { name: "Ueno Park" },
