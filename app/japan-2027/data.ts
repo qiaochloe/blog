@@ -22,6 +22,8 @@ export type Day = {
   city: City;
   photo: string;
   note?: string;
+  // Check-in and check-out times on the days we change hotels.
+  stay?: string[];
   go: string[];
   do: Place[];
   eat: Place[];
@@ -100,27 +102,14 @@ export const bookings: Booking[] = [
     what: "Shinkansen to Osaka",
     when: "Jan 4",
     href: SMARTEX,
-    note: "Booked, Nozomi 371, 11:09 AM to 1:36 PM",
-  },
-  {
-    emoji: "🚄",
-    what: "Shinkansen to Kyoto for Alex W",
-    when: "Jan 7",
-    href: SMARTEX,
+    note: "Booked",
   },
   {
     emoji: "🚄",
     what: "Shinkansen to Tokyo",
     when: "Jan 11",
     href: SMARTEX,
-    note: "Holiday, leave by 1:30 PM",
-  },
-  {
-    emoji: "🧳",
-    what: "Big suitcase seats",
-    when: "All trains",
-    href: SMARTEX,
-    note: "Bags over 160 cm total need an oversized baggage seat",
+    note: "Booked",
   },
   {
     emoji: "🍣",
@@ -242,9 +231,9 @@ export const days: Day[] = [
     city: "tokyo",
     photo: "nihonbashi",
     note: "Alex J lands 2:55 PM. Chloe and Jason land 7:55 PM.",
+    stay: ["Check in to HIVE from 4 PM to 9 PM"],
     go: ["Keisei Access Express from Narita to Higashi-Nihombashi · 70 min"],
     do: [
-      { name: "Check in at HIVE", q: "Tokyo Guesthouse HIVE" },
       {
         name: "FamilyMart",
         note: "open 24/7, 3 min away, try FamiChiki, an egg salad sandwich, and onigiri, and grab a hand towel",
@@ -542,15 +531,30 @@ export const days: Day[] = [
     title: "Shinkansen to Osaka",
     city: "osaka",
     photo: "shinkansen",
-    note: "Leave HIVE by 10:10 AM. Check-in in Osaka starts at 4 PM, so leave bags in the large coin lockers at Osaka Station.",
+    note: "Leave HIVE by 10:10 AM. Leave bags in the large coin lockers at Osaka Station until check-in.",
+    stay: [
+      "Check out of HIVE by 11 AM",
+      "Check in to Bijou Suites Naniwa from 4 PM",
+    ],
     go: [
       "JR Sobu Rapid line Bakurocho to Tokyo · 30 min",
-      "Nozomi 371 Tokyo to Shin-Osaka · 11:09 AM to 1:36 PM",
+      "Shinkansen Tokyo to Shin-Osaka · 2 h 27 min",
       "Midosuji and Sakaisuji lines to Tengachaya · 35 min",
       "Walk to Shinsekai · 15 min",
     ],
     do: [
-      { name: "Mt. Fuji", note: "seat E, 40 min after Shinagawa", plain: true },
+      {
+        name: "Nozomi 371 to Shin-Osaka",
+        time: "11:09 AM",
+        star: true,
+        note: "from Tokyo Station, arrives 1:36 PM, car 15, seats 15A to 15C and 16C",
+        href: SMARTEX,
+      },
+      {
+        name: "Mt. Fuji",
+        note: "right side of the train, 40 min after Shinagawa",
+        plain: true,
+      },
       { name: "Osaka Station City" },
       { name: "Umeda Sky Building", note: "sunset around 5 PM" },
       {
@@ -684,7 +688,11 @@ export const days: Day[] = [
     title: "Kyoto and Higashiyama",
     city: "kyoto",
     photo: "kiyomizu",
-    note: "Check-in starts at 3 PM. Leave bags in the lockers at Gion-Shijo station. Alex W lands at Haneda 5:45 PM and gets in around 10 PM.",
+    note: "Leave bags in the lockers at Gion-Shijo station until check-in. Alex W lands at Haneda 5:45 PM and gets in around 10 PM.",
+    stay: [
+      "Check out of Bijou Suites Naniwa by 10 AM",
+      "Check in to Rest Collection Jingu Nijo from 3 PM",
+    ],
     go: [
       "Sakaisuji line to Kitahama, Keihan to Gion-Shijo · 80 min",
       "Taxi with bags to the hotel after 3 PM · 10 min",
@@ -866,19 +874,34 @@ export const days: Day[] = [
     title: "Back to Tokyo",
     city: "tokyo",
     photo: "omoide-yokocho",
-    note: "Holiday. Trains are full, so travel with reserved seats.",
+    note: "Holiday, so the station will be busy. Be at Kyoto Station by 12:30 PM.",
+    stay: [
+      "Check out of Rest Collection Jingu Nijo by 10 AM",
+      "Check in to Ryokan Ichinao from 4 PM",
+    ],
     go: [
       "Taxi to Kyoto Station · 20 min",
-      "Nozomi to Tokyo · 2 h 15 min",
+      "Shinkansen Kyoto to Tokyo · 2 h 14 min",
       "JR Chuo line to Shinjuku · 15 min",
     ],
     do: [
+      {
+        name: "Nozomi 20 to Tokyo",
+        time: "1:01 PM",
+        star: true,
+        note: "from Kyoto Station, arrives 3:15 PM, car 6, seats 14A to 14D",
+        href: SMARTEX,
+      },
       {
         name: "Kyoto Station souvenirs",
         note: "Kyoto sweets and matcha in Isetan's food hall",
         q: "JR Kyoto Isetan",
       },
-      { name: "Mt. Fuji", note: "seat E, leave Kyoto by 1:30 PM", plain: true },
+      {
+        name: "Mt. Fuji",
+        note: "left side of the train, around 2:30 PM",
+        plain: true,
+      },
       {
         name: "Tocho observatory",
         note: "free night view",
@@ -1032,7 +1055,8 @@ export const days: Day[] = [
     title: "Sona Area and fly home",
     city: "tokyo",
     photo: "narita-express",
-    note: "Check out by 10 AM and leave bags at Ichinao.",
+    note: "Leave bags at Ichinao after check-out.",
+    stay: ["Check out of Ryokan Ichinao by 10 AM"],
     go: [
       "Alex J leaves by 6:45 AM for Narita",
       "JR Saikyo and Rinkai line to Kokusai-Tenjijo · 30 min",

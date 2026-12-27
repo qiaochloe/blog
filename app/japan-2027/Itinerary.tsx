@@ -71,10 +71,9 @@ export default class Itinerary {
       <div className="px-2 pb-8">
         <header>
           <p className="text-sm text-neutral-500">Dec 28 to Jan 14</p>
-          <h1 className="text-4xl font-semibold tracking-tight">
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight">
             Japan Trip 🇯🇵
           </h1>
-          <p className="mt-1 text-sm text-neutral-600">⭐ Booked</p>
           <Itinerary.Jump days={days} />
         </header>
         <Itinerary.List title="✈️ Before you go" items={before} />
@@ -91,7 +90,7 @@ export default class Itinerary {
 
   static Jump({ days }: { days: Day[] }) {
     return (
-      <nav className="mt-4 flex flex-wrap gap-1.5">
+      <nav className="mt-6 flex flex-wrap gap-1.5">
         {days.map((day) => (
           <a
             key={day.id}
@@ -220,6 +219,9 @@ export default class Itinerary {
           </p>
         )}
         <ul className="mt-3 space-y-0.5 text-sm text-neutral-600">
+          {day.stay?.map((line) => (
+            <li key={line}>🏨 {line}</li>
+          ))}
           {day.go.map((line) => (
             <li key={line}>🚇 {line}</li>
           ))}
