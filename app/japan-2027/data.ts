@@ -112,6 +112,13 @@ export const bookings: Booking[] = [
     note: "Booked",
   },
   {
+    emoji: "🐧",
+    what: "Sumida Aquarium",
+    when: "Dec 29",
+    q: "Sumida Aquarium",
+    note: "Booked, show the emailed QR codes",
+  },
+  {
     emoji: "🍣",
     what: "Nihonbashi Sushi Tsurikin",
     when: "Dec 29",
@@ -132,23 +139,23 @@ export const bookings: Booking[] = [
     note: "Call",
   },
   {
+    emoji: "🍄",
+    what: "Universal Studios Japan",
+    when: "Jan 5",
+    href: "https://www.usj.co.jp/web/en/us/index.html",
+    note: "Booked",
+  },
+  {
     emoji: "🦈",
     what: "Kaiyukan",
-    when: "Jan 5",
+    when: "Jan 6",
     href: "https://www.kaiyukan.com/",
   },
   {
     emoji: "🦀",
     what: "Kani Doraku",
-    when: "Jan 5",
-    q: "Kani Doraku Dotonbori Honten",
-  },
-  {
-    emoji: "🍄",
-    what: "Universal Studios Japan",
     when: "Jan 6",
-    href: "https://www.usj.co.jp/web/en/us/index.html",
-    note: "Booked",
+    q: "Kani Doraku Dotonbori Honten",
   },
   {
     emoji: "🍲",
@@ -280,7 +287,8 @@ export const days: Day[] = [
       },
       {
         name: "Sumida Aquarium",
-        note: "penguins and jellyfish",
+        star: true,
+        note: "penguins and jellyfish, booked",
       },
       {
         name: "Solamachi",
@@ -600,6 +608,46 @@ export const days: Day[] = [
     id: "jan-5",
     date: "Jan 5",
     weekday: "Tue",
+    emoji: "🍄",
+    title: "Universal Studios Japan",
+    city: "osaka",
+    photo: "usj",
+    note: "Leave the hotel at 7:45 AM to reach the gate by 8:45 AM. Opening is forecast for 9 AM, so check the official hours the day before. Get the Super Nintendo World timed entry ticket in the USJ app right after you enter.",
+    go: [
+      "Walk to Tengachaya station · 8 min",
+      "Nankai to Shin-Imamiya, JR Loop line to Nishikujo, JR Yumesaki line to Universal City · 35 min, ¥380",
+      "Walk to the gate · 5 min",
+    ],
+    do: [
+      {
+        name: "Universal Studios Japan",
+        star: true,
+        note: "be at the gate by 8:45 AM",
+        href: "https://www.usj.co.jp/web/en/us/index.html",
+      },
+      {
+        name: "Super Nintendo World",
+        note: "5th anniversary event through Jan 11",
+        plain: true,
+      },
+    ],
+    eat: [
+      {
+        name: "Osaka Takoyaki Museum",
+        note: "famous takoyaki stands at CityWalk, just outside the gate",
+        q: "Osaka Takoyaki Museum Universal CityWalk",
+      },
+      {
+        name: "Mitsuru",
+        note: "yakiniku dinner in Dotonbori, ¥5,000, open late",
+        q: "Kuroge Wagyu Yakiniku Dotonbori Mitsuru",
+      },
+    ],
+  },
+  {
+    id: "jan-6",
+    date: "Jan 6",
+    weekday: "Wed",
     emoji: "🐙",
     title: "Kuromon, Kaiyukan, and Dotonbori",
     city: "osaka",
@@ -641,46 +689,6 @@ export const days: Day[] = [
     ],
   },
   {
-    id: "jan-6",
-    date: "Jan 6",
-    weekday: "Wed",
-    emoji: "🍄",
-    title: "Universal Studios Japan",
-    city: "osaka",
-    photo: "usj",
-    note: "Leave the hotel at 7:45 AM to reach the gate by 8:45 AM. Opening is forecast for 9 AM, so check the official hours the day before. Get the Super Nintendo World timed entry ticket in the USJ app right after you enter.",
-    go: [
-      "Walk to Tengachaya station · 8 min",
-      "Nankai to Shin-Imamiya, JR Loop line to Nishikujo, JR Yumesaki line to Universal City · 35 min, ¥380",
-      "Walk to the gate · 5 min",
-    ],
-    do: [
-      {
-        name: "Universal Studios Japan",
-        star: true,
-        note: "be at the gate by 8:45 AM",
-        href: "https://www.usj.co.jp/web/en/us/index.html",
-      },
-      {
-        name: "Super Nintendo World",
-        note: "5th anniversary event through Jan 11",
-        plain: true,
-      },
-    ],
-    eat: [
-      {
-        name: "Osaka Takoyaki Museum",
-        note: "famous takoyaki stands at CityWalk, just outside the gate",
-        q: "Osaka Takoyaki Museum Universal CityWalk",
-      },
-      {
-        name: "Mitsuru",
-        note: "yakiniku dinner in Dotonbori, ¥5,000, open late",
-        q: "Kuroge Wagyu Yakiniku Dotonbori Mitsuru",
-      },
-    ],
-  },
-  {
     id: "jan-7",
     date: "Jan 7",
     weekday: "Thu",
@@ -688,7 +696,7 @@ export const days: Day[] = [
     title: "Kyoto and Higashiyama",
     city: "kyoto",
     photo: "kiyomizu",
-    note: "Leave bags in the lockers at Gion-Shijo station until check-in. Alex W lands at Haneda 5:45 PM and gets in around 10 PM.",
+    note: "Leave bags in the lockers at Gion-Shijo station until check-in. Alex W lands at Haneda 5:45 PM and takes the 8:37 PM Nozomi 507 from Shinagawa, arriving at Kyoto Station at 10:42 PM.",
     stay: [
       "Check out of Bijou Suites Naniwa by 10 AM",
       "Check in to Rest Collection Jingu Nijo from 3 PM",
