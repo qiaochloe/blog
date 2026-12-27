@@ -3,6 +3,9 @@ export type City = "tokyo" | "osaka" | "kyoto";
 // A place links to Google Maps by default. `href` overrides it and `plain` turns the link off.
 export type Place = {
   name: string;
+  time?: string;
+  // Only for things we've booked, along with `time`.
+  star?: boolean;
   note?: string;
   q?: string;
   href?: string;
@@ -270,12 +273,10 @@ export const days: Day[] = [
     title: "Asakusa and Solamachi",
     city: "tokyo",
     photo: "skytree",
-    note: "Leave HIVE at 9:30 AM. Head to dinner from Solamachi at 6 PM.",
-    go: ["Toei Asakusa line to Asakusa", "Walk to Solamachi at 1 PM · 20 min"],
+    go: ["Toei Asakusa line to Asakusa", "Walk to Solamachi · 20 min"],
     do: [
       {
         name: "Nakamise and Senso-ji",
-        note: "10 AM",
         q: "Nakamise Shopping Street",
       },
       {
@@ -290,23 +291,25 @@ export const days: Day[] = [
       },
       {
         name: "Sumida Aquarium",
-        note: "penguins and jellyfish, 2:30 PM, Jason has tickets",
+        note: "penguins and jellyfish",
       },
       {
         name: "Solamachi",
-        note: "souvenirs at the base of Skytree, 4:30 PM",
+        note: "souvenirs at the base of Skytree",
         q: "Tokyo Solamachi",
       },
     ],
     eat: [
       {
         name: "Solamachi 31st floor",
-        note: "lunch with a view, 1:30 PM",
+        note: "lunch with a view",
         q: "Tokyo Solamachi",
       },
       {
         name: "Nihonbashi Sushi Tsurikin",
-        note: "dinner, booked for 6:30 PM",
+        time: "6:30 PM",
+        star: true,
+        note: "dinner, booked",
         q: "Nihonbashi Sushi Tsurikin",
       },
       {
@@ -351,7 +354,7 @@ export const days: Day[] = [
     do: [
       {
         name: "Comiket",
-        note: "10:30 AM to 4 PM, arrive at noon to skip the line, East halls first",
+        note: "open 10:30 AM to 4 PM, arrive at noon to skip the line, East halls first",
         q: "Tokyo Big Sight",
       },
       {
@@ -363,12 +366,12 @@ export const days: Day[] = [
     eat: [
       {
         name: "Toyosu Senkyaku Banrai",
-        note: "market food hall for an 11 AM lunch, 3 Yurikamome stops past Big Sight",
+        note: "market food hall for lunch, 3 Yurikamome stops past Big Sight",
         q: "Toyosu Senkyaku Banrai",
       },
       {
         name: "Monja Kondo",
-        note: "monjayaki in Tsukishima around 6:30 PM, ¥3,000",
+        note: "monjayaki in Tsukishima, ¥3,000",
         q: "Monja Kondo Tsukishima",
         book: true,
       },
@@ -392,16 +395,16 @@ export const days: Day[] = [
     do: [
       {
         name: "Akihabara",
-        note: "Bokai's tour, 10:30 AM to 6 PM",
+        note: "Bokai's tour",
         q: "Akihabara Electric Town",
       },
       {
         name: "Ameyoko",
-        note: "year-end market and dinner, 6:15 PM, 15 min walk",
+        note: "year-end market and dinner, 15 min walk",
       },
       {
         name: "Senso-ji bell",
-        note: "arrive by 9 PM, 108 rings at midnight, then first shrine visit",
+        note: "108 rings at midnight, then first shrine visit",
         q: "Senso-ji",
       },
     ],
@@ -468,26 +471,26 @@ export const days: Day[] = [
         href: "https://www.kunaicho.go.jp/en/visit/greeting/sanga01.html",
       },
       {
+        name: "Muji Ginza",
+        note: "flagship with a food floor, start here",
+      },
+      {
         name: "Ginza department stores",
         note: "first sales of the year, open 10 AM",
         q: "Ginza Mitsukoshi",
       },
       { name: "Itoya", note: "stationery", q: "Itoya Ginza" },
       { name: "Uniqlo Ginza", note: "12-floor flagship" },
-      {
-        name: "Muji Ginza",
-        note: "flagship with a food floor, start here at 11 AM",
-      },
     ],
     eat: [
       {
         name: "Mitsukoshi food hall",
-        note: "lunch at noon, 10 AM to 6 PM",
+        note: "lunch, open 10 AM to 6 PM",
         q: "Ginza Mitsukoshi",
       },
       {
         name: "Bairin",
-        note: "tonkatsu since 1927, 6 PM dinner, no reservations",
+        note: "tonkatsu since 1927, no reservations",
         q: "Ginza Bairin",
       },
       { name: "Ginza Kagari", note: "chicken paitan ramen" },
@@ -505,7 +508,7 @@ export const days: Day[] = [
     do: [
       {
         name: "Tokyo National Museum",
-        note: "New Year taiko and lion dance, 9:30 AM to 5 PM",
+        note: "New Year taiko and lion dance, open until 5 PM",
         href: "https://www.tnm.jp/?lang=en",
       },
       { name: "Ueno Park" },
@@ -650,9 +653,9 @@ export const days: Day[] = [
     do: [
       {
         name: "Universal Studios Japan",
+        star: true,
         note: "be at the gate by 8:45 AM",
         href: "https://www.usj.co.jp/web/en/us/index.html",
-        book: true,
       },
       {
         name: "Super Nintendo World",
