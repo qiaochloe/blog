@@ -74,6 +74,7 @@ export default class Itinerary {
           <h1 className="text-4xl font-semibold tracking-tight">
             Japan Trip 🇯🇵
           </h1>
+          <p className="mt-1 text-sm text-neutral-600">⭐ Booked</p>
           <Itinerary.Jump days={days} />
         </header>
         <Itinerary.List title="✈️ Before you go" items={before} />
@@ -248,6 +249,11 @@ export default class Itinerary {
         <ul className="mt-1.5 space-y-2 text-sm">
           {places.map((place) => (
             <li key={place.name}>
+              {place.time && (
+                <span className="mr-1.5 rounded bg-neutral-100 px-1.5 py-px text-xs font-medium tabular-nums text-neutral-700">
+                  {place.time}
+                </span>
+              )}
               {place.plain ? (
                 <span className="font-medium">{place.name}</span>
               ) : (
@@ -257,6 +263,11 @@ export default class Itinerary {
                 >
                   {place.name}
                 </SmartLink>
+              )}
+              {place.star && (
+                <span className="ml-1" title="Booked">
+                  ⭐
+                </span>
               )}
               {place.book && (
                 <span className="ml-1.5 rounded bg-slate-blue-100 px-1.5 py-px text-xs text-slate-blue-800">
