@@ -283,25 +283,11 @@ export const days: Day[] = [
     date: "Dec 29",
     weekday: "Tue",
     emoji: "🗼",
-    title: "Asakusa and Solamachi",
+    title: "Solamachi and Skytree",
     city: "tokyo",
     photo: "skytree",
-    go: ["Toei Asakusa line to Asakusa", "Walk to Solamachi · 20 min"],
+    go: ["Toei Asakusa line to Oshiage · 15 min"],
     do: [
-      {
-        name: "Nakamise and Senso-ji",
-        q: "Nakamise Shopping Street",
-      },
-      {
-        name: "Kappabashi",
-        note: "knife street",
-        q: "Kappabashi Dougu Street",
-      },
-      {
-        name: "Samurai Ninja Museum",
-        note: "optional",
-        q: "Samurai Ninja Museum Asakusa",
-      },
       {
         name: "Sumida Aquarium",
         star: true,
@@ -335,21 +321,6 @@ export const days: Day[] = [
         name: "Toriton",
         note: "Hokkaido conveyor sushi, ¥3,000",
         q: "Toriton Tokyo Solamachi",
-      },
-      {
-        name: "Sometaro",
-        note: "okonomiyaki in a prewar house, ¥2,000",
-        q: "Sometaro Asakusa",
-      },
-      {
-        name: "Matcha Kaminari Issa",
-        note: "matcha sweets by Senso-ji, 10 AM to 5 PM",
-        q: "Kaminari Issa Asakusa",
-      },
-      {
-        name: "Hoppy Street",
-        note: "izakaya row for drinks, the small otoshi dish is a seat charge",
-        q: "Hoppy Street Asakusa",
       },
     ],
   },
@@ -401,7 +372,7 @@ export const days: Day[] = [
     date: "Dec 31",
     weekday: "Thu",
     emoji: "🎮",
-    title: "Akihabara and New Year's Eve",
+    title: "Akihabara and New Year's Eve in Asakusa",
     city: "tokyo",
     photo: "akihabara",
     note: "Buy food for tomorrow. The last Asakusa line train back is 12:26 AM. After that, walk back from Asakusa, 35 min.",
@@ -415,6 +386,11 @@ export const days: Day[] = [
       {
         name: "Ameyoko",
         note: "year-end market and dinner, 15 min walk",
+      },
+      {
+        name: "Nakamise",
+        note: "on the way to Senso-ji, shop closing times vary tonight",
+        q: "Nakamise Shopping Street",
       },
       {
         name: "Senso-ji bell",
@@ -437,6 +413,11 @@ export const days: Day[] = [
         name: "Kanda Daruma",
         note: "taiyaki in Akihabara, 11 AM to 9 PM or until sold out",
         q: "Taiyaki Kanda Daruma Akihabara",
+      },
+      {
+        name: "Hoppy Street",
+        note: "izakaya row for drinks before the bell, the small otoshi dish is a seat charge",
+        q: "Hoppy Street Asakusa",
       },
     ],
   },
