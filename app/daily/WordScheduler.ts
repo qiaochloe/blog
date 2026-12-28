@@ -1,8 +1,6 @@
 import { Card, createEmptyCard, fsrs, Grade } from "ts-fsrs";
 import { ReviewStore } from "./ReviewStore";
 
-export type Level = "new" | "learning" | "familiar" | "known";
-
 // Decides when a word comes back, using FSRS. Every gap is at least a day.
 export class WordScheduler {
   static readonly fsrs = fsrs({ enable_short_term: false, enable_fuzz: false });
@@ -32,18 +30,23 @@ export class WordScheduler {
     );
   }
 
-  // A word is familiar, then known, when its reviews are this many days apart.
-  static readonly familiarGap = 7;
-  static readonly knownGap = 21;
+  // Progress runs between these two stabilities. Stability is about how many
+  // days pass before the chance of recall falls to 90%.
+  static readonly forgottenDays = 0.1;
+  static readonly knownDays = 21;
 
-  // How well a word is known. A known word that is highlighted again is due
-  // sooner than its last review set, so it goes back to learning.
-  static level(state: unknown, due: string): Level {
-    if (!state) return "new";
-    const card = state as { scheduled_days: number; due: string };
-    if (due < card.due.slice(0, 10)) return "learning";
-    if (card.scheduled_days >= WordScheduler.knownGap) return "known";
-    if (card.scheduled_days >= WordScheduler.familiarGap) return "familiar";
-    return "learning";
+  // How well a word is known, from 0 for forgotten to 1 for known, or null
+  // before the first review. The scale is logarithmic because stability grows by
+  // multiples. A word highlighted again is due sooner than its last review set,
+  // so it is at most halfway.
+  static progress(state: unknown, due: string): number | null {
+    if (!state) return null;
+    const card = state as { stability: number; due: string };
+    const { forgottenDays, knownDays } = WordScheduler;
+    const progress =
+      Math.log(card.stability / forgottenDays) /
+      Math.log(knownDays / forgottenDays);
+    const most = due < card.due.slice(0, 10) ? 0.5 : 1;
+    return Math.min(most, Math.max(0, progress));
   }
 }

@@ -90,7 +90,7 @@ export class WordDb {
       .orderBy(asc(words.bookId), asc(words.chapter), asc(words.id));
     return rows.map(({ state, ...word }) => ({
       ...word,
-      level: WordScheduler.level(state, word.due),
+      progress: WordScheduler.progress(state, word.due),
     }));
   }
 
@@ -108,7 +108,7 @@ export class WordDb {
     return rows.map(({ word, added, state, due }) => ({
       word,
       added,
-      known: WordScheduler.level(state, due) === "known",
+      known: WordScheduler.progress(state, due) === 1,
     }));
   }
 

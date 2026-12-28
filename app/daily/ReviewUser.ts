@@ -1,6 +1,5 @@
 import { Question, ReviewStore } from "./ReviewStore";
 import type { Definition, Preview } from "./reading/ReadClient";
-import type { Level } from "./WordScheduler";
 
 // What is done and what is left today.
 export type Today = {
@@ -41,7 +40,8 @@ export type ListedWord = {
   chapter: number;
   chapterTitle: string;
   due: string;
-  level: Level;
+  // How well it is known, from 0 to 1, or null before the first review.
+  progress: number | null;
 };
 
 // Requests from the daily pages. A cookie that scripts cannot read says who is
