@@ -2,23 +2,64 @@ import type { Grade } from "ts-fsrs";
 import { and, asc, eq, lte, min } from "drizzle-orm";
 import { books, chapters, wordReviews, words } from "db/schema";
 import { ReviewDb } from "./ReviewDb";
+import { ReviewStore } from "./ReviewStore";
 import { ListedWord, WordCard } from "./ReviewUser";
 import { WordScheduler } from "./WordScheduler";
+
+// Days with a review, and spans when a word was due. A span ends the day the word
+// was reviewed, or is null if it still waits.
+type WordHistory = {
+  reviewed: string[];
+  waits: { from: string; to: string | null }[];
+};
 
 // Server side queries for word reviews.
 export class WordDb {
   // New words started per day. The rest wait, so reviews do not pile up.
   static readonly newPerDay = 10;
 
-  // Days with a word review, oldest first.
-  static async dates(pin: string): Promise<string[]> {
-    const rows = await ReviewDb.db()
-      .selectDistinct({ date: wordReviews.date })
-      .from(wordReviews)
-      .innerJoin(words, eq(words.id, wordReviews.wordId))
-      .where(eq(words.pin, pin))
-      .orderBy(asc(wordReviews.date));
-    return rows.map((r) => r.date);
+  // Days with a word review, and when each word was waiting for one. Past due
+  // dates are not stored, so they are worked out again from the ratings.
+  static async history(pin: string): Promise<WordHistory> {
+    const [saved, reviews] = await Promise.all([
+      ReviewDb.db()
+        .select({ id: words.id, added: words.added, due: words.due })
+        .from(words)
+        .where(eq(words.pin, pin)),
+      ReviewDb.db()
+        .select({
+          wordId: wordReviews.wordId,
+          date: wordReviews.date,
+          rating: wordReviews.rating,
+        })
+        .from(wordReviews)
+        .innerJoin(words, eq(words.id, wordReviews.wordId))
+        .where(eq(words.pin, pin))
+        .orderBy(asc(wordReviews.id)),
+    ]);
+    const waits: WordHistory["waits"] = [];
+    for (const word of saved) {
+      let state: unknown = null;
+      let due = ReviewStore.addDays(word.added, 1);
+      for (const { wordId, date, rating } of reviews) {
+        if (wordId !== word.id) continue;
+        waits.push({ from: due, to: date });
+        ({ state, due } = WordScheduler.next(state, date, rating as Grade));
+      }
+      waits.push({ from: word.due, to: null });
+    }
+    return {
+      reviewed: Array.from(new Set(reviews.map((r) => r.date))),
+      waits,
+    };
+  }
+
+  // Whether a date had no words to review.
+  static free({ reviewed, waits }: WordHistory, date: string): boolean {
+    return (
+      !reviewed.includes(date) &&
+      !waits.some(({ from, to }) => from <= date && (!to || date < to))
+    );
   }
 
   // Every word, in reading order.

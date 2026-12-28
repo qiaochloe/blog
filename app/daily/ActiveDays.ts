@@ -2,8 +2,8 @@ import { ReviewStore } from "./ReviewStore";
 
 export type Day = { date: string | null; count: number };
 
-// Days with an answer, a word review or reading. A date is given
-// once for each of the three done that day.
+// Days with an answer, a word review or reading. A date is given once for each of
+// the three that counts that day.
 export class ActiveDays {
   readonly counts = new Map<string, number>();
 
