@@ -52,7 +52,7 @@ export default function Tree({ full }: { full: Record<string, boolean> }) {
       viewBox="0 0 120 100"
       role="img"
       aria-label={`A tree with leaves on ${count} of ${names.length} branches`}
-      className="h-20 w-24 shrink-0 lg:h-24 lg:w-28"
+      className="h-24 w-28 shrink-0"
     >
       <g
         className="text-kobicha-600"
