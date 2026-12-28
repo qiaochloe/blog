@@ -7,7 +7,18 @@ import Progress from "./Progress";
 import Entries from "./reading/Entries";
 import { ReviewUser, WordCard } from "./ReviewUser";
 
-const ratings = ["Forgot", "Hard", "Good", "Easy"];
+// Numbered as FSRS does.
+const ratings = [
+  { value: 1, text: "Forgot" },
+  { value: 2, text: "Hard" },
+  { value: 3, text: "Good" },
+  { value: 4, text: "Easy" },
+];
+
+// A retry only asks if the word came back.
+const retryRatings = ratings.filter(
+  (r) => r.text === "Forgot" || r.text === "Good",
+);
 
 // A sentence with the word marked.
 function Marked({ text, word }: { text: string; word: string }) {
@@ -26,8 +37,8 @@ function Marked({ text, word }: { text: string; word: string }) {
   );
 }
 
-// Words from the reading page that are due today, one at a time. Nothing shows
-// after the last one.
+// Words from the reading page that are due today, one at a time. A forgotten word
+// returns at the end until it is remembered. Nothing shows after the last one.
 export default function WordReview({
   words,
   onDone,
@@ -37,24 +48,33 @@ export default function WordReview({
 }) {
   const router = useRouter();
   const [total] = useState(words.length);
-  const [cards, setCards] = useState(words);
+  const [queue, setQueue] = useState(() =>
+    words.map((card) => ({ card, retry: false })),
+  );
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const card = cards[0];
+  const { card, retry } = queue[0] ?? { card: null, retry: false };
+  const choices = retry ? retryRatings : ratings;
 
-  // Ratings run from 1 for forgot to 4 for easy.
+  // Only the first rating is saved, since it shows what was remembered after
+  // the gap.
   const grade = async (rating: number) => {
     if (!card || !shown || busy) return;
-    setBusy(true);
-    const saved = await ReviewUser.grade(card, rating);
-    setBusy(false);
-    setFailed(!saved);
-    if (!saved) return;
-    setCards(cards.slice(1));
+    if (!choices.some((r) => r.value === rating)) return;
+    if (!retry) {
+      setBusy(true);
+      const saved = await ReviewUser.grade(card, rating);
+      setBusy(false);
+      setFailed(!saved);
+      if (!saved) return;
+    }
+    const rest = queue.slice(1);
+    if (rating === 1) rest.push({ card, retry: true });
+    setQueue(rest);
     setShown(false);
-    if (cards.length > 1) return;
+    if (rest.length > 0) return;
     onDone?.();
     // The calendar changes too.
     router.refresh();
@@ -80,7 +100,7 @@ export default function WordReview({
   return (
     <div>
       <Progress
-        at={total - cards.length + 1}
+        at={total - queue.length + 1}
         total={total}
         label="Word"
         color="bg-sap-green-400"
@@ -107,17 +127,21 @@ export default function WordReview({
             <Entries entries={card.entries} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            {ratings.map((text, i) => (
+            {choices.map(({ value, text }) => (
               <button
                 key={text}
                 className={Button.style}
                 disabled={busy}
-                onClick={() => grade(i + 1)}
+                onClick={() => grade(value)}
               >
-                {text}{" "}
-                <span className="text-neutral-500">
-                  {card.gaps[i]} {card.gaps[i] === 1 ? "day" : "days"}
-                </span>
+                {text}
+                {!retry && (
+                  <span className="text-neutral-500">
+                    {" "}
+                    {card.gaps[value - 1]}{" "}
+                    {card.gaps[value - 1] === 1 ? "day" : "days"}
+                  </span>
+                )}
               </button>
             ))}
           </div>
