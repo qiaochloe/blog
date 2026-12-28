@@ -157,6 +157,7 @@ export const bookings: Booking[] = [
     what: "Kani Doraku",
     when: "Jan 6",
     q: "Kani Doraku Dotonbori Honten",
+    note: "",
   },
   {
     emoji: "🍲",
@@ -172,6 +173,13 @@ export const bookings: Booking[] = [
     note: "Sukiyaki lunch",
   },
   {
+    emoji: "🔪",
+    what: "Knife workshop at Hamonoya Hirai",
+    when: "Jan 9",
+    q: "Hamonoya Hirai Kyoto",
+    note: "Booked, 1 PM, Jason and Alex",
+  },
+  {
     emoji: "🍱",
     what: "Unagi Hirokawa",
     when: "Jan 10",
@@ -179,10 +187,18 @@ export const bookings: Booking[] = [
     note: "No walk-ins",
   },
   {
-    emoji: "🍳",
-    what: "Teppan Diner Jaken",
+    emoji: "🥩",
+    what: "Pandora Nishiguchi",
     when: "Jan 11",
-    q: "鉄板Diner JAKEN 新宿店",
+    q: "ステーキ&しゃぶしゃぶ パンドラ 西口店",
+    note: "Booked, 6:45 PM dinner",
+  },
+  {
+    emoji: "🍽️",
+    what: "Dinner at Ikebukuro PARCO",
+    when: "Jan 12",
+    q: "Ikebukuro PARCO",
+    note: "Booked, 6:30 PM",
   },
   {
     emoji: "🍚",
@@ -804,7 +820,6 @@ export const days: Day[] = [
     title: "Fushimi Inari and Uji",
     city: "kyoto",
     photo: "fushimi-inari",
-    note: "Jason and Alex have the knife workshop.",
     go: [
       "Keihan to Fushimi-Inari · 25 min",
       "JR Nara line to Uji · 20 min",
@@ -820,6 +835,13 @@ export const days: Day[] = [
         name: "Uji tea street",
         note: "matcha shops on the Byodo-in approach",
         q: "Byodoin Omotesando Uji",
+      },
+      {
+        name: "Knife workshop at Hamonoya Hirai",
+        time: "1 PM",
+        star: true,
+        note: "Jason and Alex, until 2 PM, in central Kyoto",
+        q: "Hamonoya Hirai Kyoto",
       },
       {
         name: "Rocher Momoyama",
@@ -922,6 +944,13 @@ export const days: Day[] = [
     ],
     eat: [
       {
+        name: "Pandora Nishiguchi",
+        time: "6:45 PM",
+        star: true,
+        note: "steak and shabu-shabu dinner in Nishi-Shinjuku, booked",
+        q: "ステーキ&しゃぶしゃぶ パンドラ 西口店",
+      },
+      {
         name: "Honke Daiichi-Asahi",
         note: "ramen by Kyoto Station",
         q: "Honke Daiichi-Asahi Kyoto",
@@ -935,12 +964,6 @@ export const days: Day[] = [
         name: "Ecchan Ramen",
         note: "late-night chuka soba in Kabukicho",
         q: "Ecchan Ramen Kabukicho",
-      },
-      {
-        name: "Teppan Diner Jaken",
-        note: "teppanyaki dinner in Shinjuku",
-        q: "鉄板Diner JAKEN 新宿店",
-        book: true,
       },
     ],
   },
@@ -977,6 +1000,13 @@ export const days: Day[] = [
     ],
     eat: [
       {
+        name: "Ikebukuro PARCO",
+        time: "6:30 PM",
+        star: true,
+        note: "dinner with Alex J's family friend, booked",
+        q: "Ikebukuro PARCO",
+      },
+      {
         name: "Shinpachi Shokudo",
         note: "grilled fish breakfast in Nishi-Shinjuku, opens 7 AM",
         q: "Shinpachi Shokudo Nishi-Shinjuku",
@@ -988,11 +1018,6 @@ export const days: Day[] = [
       },
       { name: "Ichinoya", note: "Kawagoe's famous eel", q: "Ichinoya Kawagoe" },
       { name: "Mutekiya", note: "tonkotsu ramen", q: "Mutekiya Ikebukuro" },
-      {
-        name: "Fuunji",
-        note: "tsukemen dinner in Shinjuku, ¥1,200, 5 PM to 9 PM",
-        q: "Fuunji Shinjuku",
-      },
     ],
   },
   {
@@ -1070,7 +1095,7 @@ export const days: Day[] = [
     note: "Leave bags at Ichinao after check-out.",
     stay: ["Check out of Ryokan Ichinao by 10 AM"],
     go: [
-      "Alex J leaves by 6:45 AM for Narita",
+      "Alex J leaves by 6:45 AM for a 10:30 AM flight from Narita",
       "JR Saikyo and Rinkai line to Kokusai-Tenjijo · 30 min",
       "Alex W leaves by 2:45 PM for Haneda",
       "Chloe and Jason take the Narita Express at 5:30 PM",
