@@ -121,6 +121,32 @@ html {
   overflow-y: scroll;
 }
 
+@layer base {
+  /* Tailwind 4 leaves buttons with the default cursor. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* One screen replacing another on phones. Going deeper comes in from the right,
+   and going back from the left. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  .slide-forward {
+    animation: slide 250ms ease-out;
+    --slide-from: 4rem;
+  }
+  .slide-back {
+    animation: slide 250ms ease-out;
+    --slide-from: -4rem;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    translate: var(--slide-from);
+  }
+}
+
 /* HIGHLIGHT */
 
 /* Make sure that hljs doesn't control the background or padding */

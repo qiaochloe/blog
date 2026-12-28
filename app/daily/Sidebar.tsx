@@ -17,7 +17,7 @@ export default function Sidebar({
   const groups: { label: string; lang: string; items: Item[] }[] = [
     {
       ...sections.notes,
-      items: [{ href: "/daily/questions", text: "Past questions" }],
+      items: [{ href: "/daily/questions", text: "All questions" }],
     },
     {
       ...sections.reading,

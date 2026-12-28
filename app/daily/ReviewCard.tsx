@@ -14,7 +14,7 @@ const tones: Record<string, string> = {
 };
 const fallback = "bg-blue-slate-100 text-blue-slate-800";
 
-// Parts shared by today's card and past cards.
+// Parts shared by a question and its row in the list.
 export default class ReviewCard {
   static tone(card: Card): string {
     return tones[ReviewStore.tag(card)] ?? fallback;
@@ -46,40 +46,31 @@ export default class ReviewCard {
       .join(" ");
   }
 
-  // Note tag and topic, with the date on the right. Today's card leaves out
-  // the date.
-  static Meta({
-    card,
-    date,
-  }: {
-    card: Card;
-    date?: string;
-  }) {
-    const tone = ReviewCard.tone(card);
+  // The course or kind of a card. A plain one has no link, so it can go inside
+  // a button.
+  static Tag({ card, plain = false }: { card: Card; plain?: boolean }) {
+    const style = `shrink-0 rounded-md px-2 py-0.5 text-xs ${ReviewCard.tone(card)}`;
     // LeetCode and similar cards link out. Note cards link to their note.
     const href = card.link ?? (card.note ? `/${card.note}` : null);
+    if (!href || plain)
+      return <span className={style}>{ReviewStore.tag(card)}</span>;
+    return (
+      <Link href={href} className={`${style} hover:opacity-80`}>
+        {ReviewStore.tag(card)}
+      </Link>
+    );
+  }
+
+  // Tag and topic, with anything else on the right.
+  static Meta({ card, children }: { card: Card; children?: React.ReactNode }) {
     return (
       <div className="flex items-center gap-1.5 text-xs">
-        {href ? (
-          <Link
-            href={href}
-            className={`shrink-0 rounded-md px-2 py-0.5 hover:opacity-80 ${tone}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {ReviewStore.tag(card)}
-          </Link>
-        ) : (
-          <span className={`shrink-0 rounded-md px-2 py-0.5 ${tone}`}>
-            {ReviewStore.tag(card)}
-          </span>
-        )}
+        <ReviewCard.Tag card={card} />
         <span className="truncate text-neutral-600">
           {ReviewCard.title(card.topic)}
         </span>
-        {date && (
-          <span className="ml-auto shrink-0 pl-2 text-neutral-500">
-            {date}
-          </span>
+        {children && (
+          <span className="ml-auto shrink-0 pl-2">{children}</span>
         )}
       </div>
     );

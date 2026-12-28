@@ -12,7 +12,7 @@ export default function Panel({
   return (
     <section
       aria-label={section.label}
-      className={`rounded-md px-5 py-4 [--fill:white] ${section.panel}`}
+      className={`rounded-md px-5 py-4 [--fill:white] [--fill-hover:var(--color-neutral-100)] ${section.panel}`}
     >
       {children}
     </section>

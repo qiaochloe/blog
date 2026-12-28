@@ -1,4 +1,4 @@
-import { Card, ReviewStore } from "./ReviewStore";
+import { Question, ReviewStore } from "./ReviewStore";
 import type { Definition, Preview } from "./reading/ReadClient";
 import type { Level } from "./WordScheduler";
 
@@ -12,7 +12,8 @@ export type Today = {
     // read.
     next: (Preview & { title: string }) | null;
   };
-  question: { card: Card | null; done: boolean };
+  // The question for the day, or null if there is none.
+  question: Question | null;
   // Every day with an answer, a word review or reading. A day is here once
   // for each of the three.
   dates: string[];

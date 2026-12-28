@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import DailyNav from "./DailyNav";
-import NextQuestion from "./NextQuestion";
 import Panel from "./Panel";
+import Question from "./Question";
 import ReviewCalendar from "./ReviewCalendar";
 import { ReviewStore } from "./ReviewStore";
 import ChapterPreview from "./reading/ChapterPreview";
@@ -21,17 +21,14 @@ export default function Today({ today, date }: { today: State; date: string }) {
   const [done, setDone] = useState({
     words: words.done,
     chapter: reading.done,
-    question: question.done,
+    question: question !== null && question.response !== null,
   });
-  // A question answered here stays open, so its answer can be read. One done
-  // before the page opened is a single line, until an extra one is asked for.
-  const [closed, setClosed] = useState(question.done || !question.card);
 
   // Something with nothing to do counts as done.
   const full = {
     words: done.words || words.cards.length === 0,
     chapter: done.chapter || (!chapter && reading.books > 0),
-    question: done.question || !question.card,
+    question: done.question || !question,
   };
 
   return (
@@ -50,26 +47,24 @@ export default function Today({ today, date }: { today: State; date: string }) {
       </header>
 
       <div className="space-y-3">
-        {closed ? (
-          <Line
-            {...sections.notes}
-            done
-            more={
-              question.card
-                ? { text: "Extra question", onClick: () => setClosed(false) }
-                : undefined
-            }
-          />
-        ) : (
+        {question ? (
           <Panel section={sections.notes}>
-            <p className="mb-2">
+            <div className="mb-2 flex items-center gap-2">
               <Name {...sections.notes} />
-            </p>
-            <NextQuestion
-              card={question.card}
+              {done.question && (
+                <>
+                  <Done section={sections.notes} />
+                  <More {...moreQuestions} />
+                </>
+              )}
+            </div>
+            <Question
+              question={question}
               onSaved={() => setDone((d) => ({ ...d, question: true }))}
             />
           </Panel>
+        ) : (
+          <Line {...sections.notes} done more={moreQuestions} />
         )}
 
         {!chapter ? (
@@ -136,10 +131,34 @@ function Name({ href, label, lang, text }: Section) {
   );
 }
 
-const quiet =
-  "ml-auto text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
+type MoreLink = { text: string; href: string };
 
-type More = { text: string; href?: string; onClick?: () => void };
+const moreQuestions: MoreLink = {
+  text: "More questions",
+  href: sections.notes.href,
+};
+
+function More({ text, href }: MoreLink) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      className="ml-auto text-sm text-neutral-600 hover:text-neutral-900 hover:underline"
+    >
+      {text}
+    </Link>
+  );
+}
+
+function Done({ section }: { section: Section }) {
+  return (
+    <Check
+      role="img"
+      aria-label="Done"
+      className={`size-4 ${section.text}`}
+    />
+  );
+}
 
 // A panel with nothing left in it. It gets a check, and a way to do more if
 // there is any.
@@ -147,30 +166,15 @@ function Line({
   done,
   more,
   ...section
-}: Section & { done: boolean; more?: More }) {
+}: Section & { done: boolean; more?: MoreLink }) {
   return (
     <section
       aria-label={section.label}
       className={`flex items-center gap-2 rounded-md px-5 py-3 ${section.panel}`}
     >
       <Name {...section} />
-      {done && (
-        <Check
-          role="img"
-          aria-label="Done"
-          className={`size-4 ${section.text}`}
-        />
-      )}
-      {more?.href && (
-        <Link href={more.href} prefetch={false} className={quiet}>
-          {more.text}
-        </Link>
-      )}
-      {more?.onClick && (
-        <button className={quiet} onClick={more.onClick}>
-          {more.text}
-        </button>
-      )}
+      {done && <Done section={section} />}
+      {more && <More {...more} />}
     </section>
   );
 }

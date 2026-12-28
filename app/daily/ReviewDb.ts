@@ -1,10 +1,10 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { and, asc, eq, inArray, isNull, lte, notExists, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { answers, cards, users } from "db/schema";
-import { Card, Entry } from "./ReviewStore";
+import type { Question } from "./ReviewStore";
 
-// Server side queries for the review page.
+// Server side queries for questions.
 export class ReviewDb {
   private static client: ReturnType<typeof ReviewDb.create> | null = null;
 
@@ -26,57 +26,53 @@ export class ReviewDb {
     return rows[0]?.name ?? null;
   }
 
-  // A user's answers, oldest first.
-  static async log(pin: string): Promise<Entry[]> {
-    return ReviewDb.db()
-      .select({ cardId: answers.cardId, date: answers.date, answer: answers.answer })
+  // Days with an answer from this person.
+  static async dates(pin: string): Promise<string[]> {
+    const rows = await ReviewDb.db()
+      .selectDistinct({ date: answers.date })
       .from(answers)
-      .where(eq(answers.pin, pin))
-      .orderBy(asc(answers.date), asc(answers.cardId));
+      .where(eq(answers.pin, pin));
+    return rows.map((r) => r.date);
   }
 
-  // Cards are selected without their position, which the client does not use.
-  static readonly fields = {
-    id: cards.id,
-    date: cards.date,
-    kind: cards.kind,
-    note: cards.note,
-    topic: cards.topic,
-    question: cards.question,
-    answer: cards.answer,
-    points: cards.points,
-    link: cards.link,
-  };
-
-  static async cards(ids: string[]): Promise<Card[]> {
-    if (ids.length === 0) return [];
+  // Cards with this person's answers. Cards are selected without their
+  // position, which the client does not use.
+  private static select(pin: string) {
     return ReviewDb.db()
-      .select(ReviewDb.fields)
+      .select({
+        id: cards.id,
+        date: cards.date,
+        kind: cards.kind,
+        note: cards.note,
+        topic: cards.topic,
+        question: cards.question,
+        answer: cards.answer,
+        points: cards.points,
+        link: cards.link,
+        answered: answers.date,
+        response: answers.answer,
+      })
       .from(cards)
-      .where(inArray(cards.id, ids));
+      .leftJoin(
+        answers,
+        and(eq(answers.cardId, cards.id), eq(answers.pin, pin)),
+      );
   }
 
-  // The next card this user has not answered, or null. The daily question for
-  // the date comes first, then missed ones from the newest, then extras.
-  static async next(pin: string, date: string): Promise<Card | null> {
-    const db = ReviewDb.db();
-    const rows = await db
-      .select(ReviewDb.fields)
-      .from(cards)
-      .where(
-        and(
-          or(isNull(cards.date), lte(cards.date, date)),
-          notExists(
-            db
-              .select()
-              .from(answers)
-              .where(and(eq(answers.pin, pin), eq(answers.cardId, cards.id))),
-          ),
-        ),
-      )
-      .orderBy(sql`${cards.date} desc nulls last`, asc(cards.position))
-      .limit(1);
+  // The question everyone gets on a date, or null.
+  static async daily(pin: string, date: string): Promise<Question | null> {
+    const rows = await ReviewDb.select(pin).where(eq(cards.date, date));
     return rows[0] ?? null;
+  }
+
+  // Every question up to a date. That day's question is first, then the newest.
+  static async questions(pin: string, date: string): Promise<Question[]> {
+    return ReviewDb.select(pin)
+      .where(or(isNull(cards.date), lte(cards.date, date)))
+      .orderBy(
+        sql`${cards.date} is not distinct from ${date}::date desc`,
+        desc(cards.position),
+      );
   }
 
   // Saves an answer. A card is answered once, so a second answer is ignored.
