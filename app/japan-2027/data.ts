@@ -157,7 +157,7 @@ export const bookings: Booking[] = [
     what: "Kani Doraku",
     when: "Jan 6",
     q: "Kani Doraku Dotonbori Honten",
-    note: "",
+    note: "Booked, 6:30 PM dinner",
   },
   {
     emoji: "🍲",
@@ -698,9 +698,10 @@ export const days: Day[] = [
       },
       {
         name: "Kani Doraku",
-        note: "crab dinner, ¥8,000",
+        time: "6:30 PM",
+        star: true,
+        note: "crab dinner, ¥8,000, booked",
         q: "Kani Doraku Dotonbori Honten",
-        book: true,
       },
     ],
   },
