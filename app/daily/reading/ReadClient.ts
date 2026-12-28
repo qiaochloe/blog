@@ -5,6 +5,32 @@ export type Definition = {
   part?: string;
 };
 
+export type Role =
+  | "meaning"
+  | "sound"
+  | "picture"
+  | "shorthand"
+  | "marker"
+  | "unclear";
+
+// One part of a character. text says what it means or shows, and pinyin is there
+// when it gives the sound. more is extra detail that reading leaves out.
+export type Part = {
+  character: string;
+  roles: Role[];
+  text?: string;
+  pinyin?: string;
+  more?: string;
+};
+
+// How a character is built. note is there when the parts do not explain it.
+export type Character = {
+  character: string;
+  pinyin: string | null;
+  parts: Part[];
+  note: string | null;
+};
+
 export type Book = {
   id: number;
   title: string;
@@ -77,6 +103,12 @@ export class ReadClient {
   static define(text: string) {
     return ReadClient.send<{ entries: Definition[] }>(
       `define?text=${encodeURIComponent(text)}`,
+    );
+  }
+
+  static origin(text: string) {
+    return ReadClient.send<{ characters: Character[] }>(
+      `origin?text=${encodeURIComponent(text)}`,
     );
   }
 

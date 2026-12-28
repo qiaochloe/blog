@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Volume2 } from "lucide-react";
 import { ReviewStore } from "app/daily/ReviewStore";
 import { ListedWord } from "app/daily/ReviewUser";
 import Entries from "../reading/Entries";
+import Origins from "../reading/Origins";
+import { Character, ReadClient } from "../reading/ReadClient";
 import { Speech } from "../reading/Speech";
 
 // The color of a word, blended from three colors by how well it is known.
@@ -168,8 +170,24 @@ const inline =
 
 function Details({ word }: { word: ListedWord }) {
   const today = ReviewStore.today();
+  const [characters, setCharacters] = useState<Character[]>([]);
+  const [failed, setFailed] = useState(false);
+
+  // Origins load when a word opens, so the page stays small as the list grows.
+  useEffect(() => {
+    let current = true;
+    setCharacters([]);
+    setFailed(false);
+    ReadClient.origin(word.word)
+      .then((found) => current && setCharacters(found.characters))
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [word.word]);
+
   return (
-    <div className="sticky bottom-4 mt-3 space-y-2 rounded-md bg-neutral-100 ring-4 ring-white px-4 py-3 text-sm">
+    <div className="sticky bottom-4 mt-3 max-h-[50vh] space-y-2 overflow-y-auto rounded-md bg-neutral-100 ring-4 ring-white px-4 py-3 text-sm">
       <p>
         <span lang="zh-Hans" className="text-base font-semibold">
           {word.word}
@@ -183,6 +201,8 @@ function Details({ word }: { word: ListedWord }) {
         </button>
       </p>
       <Entries entries={word.entries} />
+      {characters.length > 0 && <Origins characters={characters} />}
+      {failed && <p className="text-red-600">Could not load the origin.</p>}
       <p lang="zh-Hans" className="text-neutral-600">
         {word.sentence}
       </p>

@@ -8,9 +8,17 @@ import { Check, Volume2, VolumeX } from "lucide-react";
 import Button from "app/components/Button";
 import { ReviewStore } from "app/daily/ReviewStore";
 import { sections } from "app/daily/sections";
-import { Book, Chapter, Definition, Highlight, ReadClient } from "./ReadClient";
+import {
+  Book,
+  Chapter,
+  Character,
+  Definition,
+  Highlight,
+  ReadClient,
+} from "./ReadClient";
 import Entries from "./Entries";
 import { Draft, Passage } from "./Passage";
+import { Brief } from "./Origins";
 import { Speech } from "./Speech";
 
 const plain = "text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
@@ -327,7 +335,11 @@ export default function ChapterView({
         >
           CC-CEDICT
         </a>
-        , CC BY-SA 4.0.
+        , CC BY-SA 4.0. Origins from{" "}
+        <a href="https://www.dong-chinese.com/wiki" target="_blank">
+          Dong Chinese
+        </a>
+        .
       </p>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
@@ -382,6 +394,18 @@ function Panel({
   onAdd: () => void;
 }) {
   const added = highlights.some((h) => h.word === focus?.text);
+  const [origin, setOrigin] = useState<{
+    word: string;
+    // Null when they could not be loaded.
+    characters: Character[] | null;
+  } | null>(null);
+  // Looking at another word closes it.
+  const open = origin?.word === focus?.text ? origin : null;
+  const toggle = async (word: string) => {
+    if (open?.characters) return setOrigin(null);
+    const found = await ReadClient.origin(word).catch(() => null);
+    setOrigin({ word, characters: found?.characters ?? null });
+  };
   return (
     <div className="text-sm leading-snug">
       <div className="mb-4 flex items-center gap-3">
@@ -427,8 +451,25 @@ function Panel({
             >
               <Volume2 className="size-4" />
             </button>
+            <button
+              lang="en"
+              className="float-right text-sm font-normal leading-7 text-neutral-600 hover:text-neutral-900 hover:underline"
+              aria-expanded={Boolean(open)}
+              onClick={() => toggle(focus.text)}
+            >
+              Origin
+            </button>
           </p>
           {focus.entries && <Entries entries={focus.entries} />}
+          {open && (
+            <div className="mt-2">
+              {open.characters ? (
+                <Brief characters={open.characters} />
+              ) : (
+                <p className="text-red-600">Could not load. Try again.</p>
+              )}
+            </div>
+          )}
           {!added && (
             <button className="mt-2 underline" onClick={onAdd}>
               Highlight

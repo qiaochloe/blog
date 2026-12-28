@@ -1,4 +1,4 @@
-import type { Chapter, Definition } from "../app/daily/reading/ReadClient";
+import type { Chapter, Definition, Part } from "../app/daily/reading/ReadClient";
 import {
   boolean,
   date,
@@ -147,3 +147,14 @@ export const dict = table(
   },
   (t) => [index().on(t.simplified)],
 );
+
+// How characters are built, loaded by scripts/load-origins.mts and shared by
+// everyone. history is the dataset's own words. note is written by the daily run.
+// It is null until then, and empty when the parts explain the character.
+export const characters = table("characters", {
+  character: text().primaryKey(),
+  pinyin: text(),
+  parts: jsonb().$type<Part[]>().notNull(),
+  history: text(),
+  note: text(),
+});

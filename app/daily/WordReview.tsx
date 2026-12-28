@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "app/components/Button";
 import Progress from "./Progress";
 import Entries from "./reading/Entries";
+import Origins from "./reading/Origins";
 import { ReviewUser, WordCard } from "./ReviewUser";
 
 // Numbered as FSRS does.
@@ -125,6 +126,11 @@ export default function WordReview({
               {card.word}
             </p>
             <Entries entries={card.entries} />
+            {card.characters.length > 0 && (
+              <div className="pt-2">
+                <Origins characters={card.characters} />
+              </div>
+            )}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {choices.map(({ value, text }) => (
