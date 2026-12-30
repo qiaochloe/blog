@@ -18,20 +18,20 @@ type Sidenote = {
   html: string;
 };
 
-function extractNotes(container: HTMLElement): Sidenote[] {
+function extractNotes(container: HTMLElement, portal: HTMLElement): Sidenote[] {
   const refs = Array.from(
     container.querySelectorAll<HTMLAnchorElement>('a[id^="ref-"]'),
   );
 
   const notes: Sidenote[] = [];
-  const containerTop = container.getBoundingClientRect().top;
+  const portalTop = portal.getBoundingClientRect().top;
 
   for (const ref of refs) {
     const num = ref.id.replace(/^ref-/, "");
     const item = container.querySelector<HTMLElement>(`#fn-${num}`);
     if (!item) continue;
 
-    const baseTop = ref.getBoundingClientRect().top - containerTop;
+    const baseTop = ref.getBoundingClientRect().top - portalTop;
     notes.push({
       id: `fn-${num}`,
       num,
@@ -72,7 +72,7 @@ export function Sidenotes() {
         return;
       }
 
-      const computed = extractNotes(article);
+      const computed = extractNotes(article, portal);
       if (computed.length === 0) {
         setPortalTarget(null);
         setNotes([]);

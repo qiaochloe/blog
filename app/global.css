@@ -322,7 +322,45 @@ pre code.hljs {
 }
 
 .extra-summary {
-  @apply text-sm cursor-pointer select-none font-semibold text-neutral-900;
+  @apply flex w-fit items-center gap-1.5 text-sm cursor-pointer select-none font-medium text-neutral-700 hover:text-neutral-900;
+  list-style: none;
+}
+.extra-summary::-webkit-details-marker {
+  display: none;
+}
+.prose .extra-summary {
+  @apply text-base;
+}
+
+/* Task, Note and Warning panels */
+.prose .callout > p,
+.prose-notes .callout > p {
+  @apply mt-1 mb-2;
+}
+.prose .callout > :is(ul, ol),
+.prose .extra-content > :is(ul, ol) {
+  @apply pl-5;
+}
+.prose .callout li,
+.prose .extra-content li {
+  @apply my-1;
+}
+/* The panel padding sets the outer space, so the content adds none. */
+.prose .extra-content > :first-child,
+.prose-notes .extra-content > :first-child {
+  @apply mt-0;
+}
+.prose .callout > :last-child,
+.prose-notes .callout > :last-child,
+.prose .extra-content > :last-child,
+.prose-notes .extra-content > :last-child {
+  @apply mb-0 pb-0;
+}
+
+/* A dropdown that holds only code needs no second layer of padding. */
+.prose .extra-content > pre:only-child,
+.prose-notes .extra-content > pre:only-child {
+  @apply p-0;
 }
 
 /* Footnotes */
@@ -495,7 +533,9 @@ pre code.hljs {
 .prose .footnote-inline-box :not(pre) > code,
 .prose-notes .footnote-inline-box :not(pre) > code,
 .prose .extra-content code,
-.prose-notes .extra-content code {
+.prose-notes .extra-content code,
+.prose .callout code,
+.prose-notes .callout code {
   @apply bg-white;
 }
 .prose .footnote-inline-box pre,
@@ -869,7 +909,8 @@ hr {
 
   /* Print defaults drop background graphics, which would leave the gray
      panels indistinguishable from the body text. */
-  .extra-content {
+  .extra-content,
+  .callout {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -881,10 +922,7 @@ hr {
   }
 
   /* The disclosure triangle means nothing on paper. */
-  .extra-summary {
-    list-style: none;
-  }
-  .extra-summary::-webkit-details-marker {
+  .extra-chevron {
     display: none;
   }
 }

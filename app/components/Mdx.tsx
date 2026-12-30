@@ -23,6 +23,7 @@ import { DijkstraDemo } from "./DijkstraDemo";
 import { BellmanFordDemo } from "./BellmanFordDemo";
 import ClimbingCalendar from "./ClimbingCalendar";
 import { Extra } from "./Extra";
+import { Note, Task, Warning } from "./Callout";
 import { UVMappingDemo } from "./UVMappingDemo";
 import { TriangleFilterDemo } from "./TriangleFilterDemo";
 import { SpecialDelivery } from "./special-delivery/SpecialDelivery";
@@ -132,6 +133,10 @@ let components = {
   BellmanFordDemo,
   ClimbingCalendar,
   Extra,
+  // Callouts
+  Task,
+  Note,
+  Warning,
   // Graphics
   UVMappingDemo,
   TriangleFilterDemo,
