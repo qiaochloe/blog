@@ -397,9 +397,6 @@ function Panel({
   onAdd: () => void;
 }) {
   const added = highlights.some((h) => h.word === focus?.text);
-  // The word whose origin is open. Looking at another word closes it.
-  const [opened, setOpened] = useState<string | null>(null);
-  const open = focus !== null && opened === focus.text;
   return (
     <div className="text-sm leading-snug">
       <div className="mb-4 flex items-center gap-3">
@@ -445,25 +442,21 @@ function Panel({
             >
               <Volume2 className="size-4" />
             </button>
-            <button
-              lang="en"
-              className="float-right text-sm font-normal leading-7 text-neutral-600 hover:text-neutral-900 hover:underline"
-              aria-expanded={open}
-              onClick={() => setOpened(open ? null : focus.text)}
-            >
-              Origin
-            </button>
+            {!added && (
+              <button
+                lang="en"
+                className="float-right text-sm font-normal leading-7 underline"
+                onClick={onAdd}
+              >
+                Highlight
+              </button>
+            )}
           </p>
-          {focus.entries && <Entries entries={focus.entries} />}
-          {open && (
-            <div className="mt-2">
+          {focus.entries && (
+            <div className="space-y-2">
+              <Entries entries={focus.entries} />
               <Brief characters={Passage.characters(focus.text, origins)} />
             </div>
-          )}
-          {!added && (
-            <button className="mt-2 underline" onClick={onAdd}>
-              Highlight
-            </button>
           )}
         </div>
       )}

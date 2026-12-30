@@ -43,9 +43,7 @@ export default function Origins({ characters }: { characters: Character[] }) {
 // One or two characters also get their notes. In a longer phrase, only a
 // character with no parts shows the first sentence of its note.
 export function Brief({ characters }: { characters: Character[] }) {
-  if (characters.length === 0) {
-    return <p className="text-neutral-600">No origin found.</p>;
-  }
+  if (characters.length === 0) return null;
   const phrase = characters.length > 2;
   return (
     <div className="origins space-y-0.5 text-neutral-600">
