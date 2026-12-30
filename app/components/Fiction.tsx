@@ -28,6 +28,7 @@ const tags = [
   "GL",
   "BG",
 
+  "Action",
   "Wuxia",
   "Xianxia",
   "Imperial China",
@@ -56,6 +57,7 @@ const categoryToTags: Record<TagCategory, Tag[]> = {
   originalLanguage: ["Chinese", "Japanese", "Korean", "English", "French"],
   relationship: ["BL", "GL", "BG"],
   setting: [
+    "Action",
     "Wuxia",
     "Xianxia",
     "Imperial China",
@@ -64,7 +66,7 @@ const categoryToTags: Record<TagCategory, Tag[]> = {
     "Fantasy",
     "Western Royalty",
   ],
-  other: ["ABO", "Infinite Flow", "Transmigration"],
+  other: ["ABO", "Role Reversal", "Infinite Flow", "Transmigration"],
 };
 
 const tagStyles: Record<Tag, string> = {
@@ -83,6 +85,7 @@ const tagStyles: Record<Tag, string> = {
   GL: "bg-tangerine-100 text-tangerine-900",
   BG: "bg-tangerine-100 text-tangerine-900",
 
+  Action: "bg-maximum-blue-100 text-maximum-blue-900",
   Wuxia: "bg-maximum-blue-100 text-maximum-blue-900",
   Xianxia: "bg-maximum-blue-100 text-maximum-blue-900",
   "Imperial China": "bg-maximum-blue-100 text-maximum-blue-900",
@@ -124,12 +127,20 @@ type StackedBook = Omit<Book, "img"> & {
 
 const fiction: (Book | StackedBook)[] = [
   {
+    title: "Kagurabachi",
+    author: "Takeru Hokazono",
+    finishedDate: "Reading",
+    href: "https://www.viz.com/kagurabachi",
+    imgs: ["kb.jpg", "kb-2.jpg", "kb-3.jpg"],
+    tags: ["Manga", "Japanese", "Modern", "Action"],
+  },
+  {
     title: "Pokémon Adventures",
     author: "Hidenori Kusaka",
     finishedDate: "Elementary School",
     href: "https://www.goodreads.com/series/101769-pok-mon-adventures",
     imgs: ["pa.jpg", "pa-2.jpg", "pa-3.jpg"],
-    tags: ["Manga", "Japanese", "Fantasy"],
+    tags: ["Manga", "Japanese", "Action"],
     comments:
       "This series really inspires the feeling of childhood - traveling into the world, going on adventures, and catching Pokemon. The manga series is also much darker and plot-heavy than the anime, and the villains are more well-motivated. It's just really good!",
   },
@@ -149,7 +160,7 @@ const fiction: (Book | StackedBook)[] = [
     finishedDate: "Elementary School",
     href: "https://www.goodreads.com/series/136468-yu-gi-oh",
     imgs: ["ygo.jpg", "ygo-duelist.jpg", "ygo-mw.jpg"],
-    tags: ["Manga", "Japanese", "Modern", "Fantasy"],
+    tags: ["Manga", "Japanese", "Modern", "Action"],
     comments:
       "This series begins by introducing this spirit who punishes criminals through punishment games - this probably one of the coolest horror/mystery concepts I've seen. It also inspired me to take [Middle Egyptian](/courses#egyt-1310-middle-egyptian-i) in college.",
   },
@@ -170,7 +181,7 @@ I don't agree. I thought - and still do think - that this is probably the most i
     finishedDate: "Middle School",
     href: "https://rickriordan.com/series/percy-jackson-and-the-olympians/",
     imgs: ["pj.jpg", "pj-2.jpg", "pj-3.jpg"],
-    tags: ["Novel", "English", "Modern", "Fantasy"],
+    tags: ["Novel", "English", "Modern", "Action", "Fantasy"],
     comments: `Like many people, I had a mythology phase - and it was mostly because of this book. *Percy Jackson’s Greek Heroes* and *Percy Jackson’s Greek Gods* is particularly good because you can actually read the real stories! It was amazing.
 
 I will say that the actual series doesn't quite have as much reread value as some of the other items on this list. The plot gets convoluted, some of the pacing is slow, and there is a massive cast and POV switches every chapter. By the time I got to *The Heroes of Olympus*, I was very much trudging to the end. (I also think that the *Kane Chronicles* is actually a bit better than the original series.`,
@@ -341,7 +352,7 @@ I will say that the actual series doesn't quite have as much reread value as som
     finishedDate: "High School",
     href: "https://www.goodreads.com/series/225906-jigokuraku",
     imgs: ["hpj.jpeg", "hpj-2.jpg", "hpj-3.jpg"],
-    tags: ["Manga", "Japanese"],
+    tags: ["Manga", "Japanese", "Action", "Fantasy"],
     comments:
       "Japanese manga series. Vivid cast of characters, gorgeous art, and some horror elements.",
   },

@@ -197,6 +197,7 @@ const collapseAt = 224;
 
 // Comments taller than collapseAt pixels collapse to a short preview with
 // a Read more toggle. Pass Markdown as html or anything else as children.
+// The inner div is never clamped, so its height is right in both states.
 export function BookComments({
   html,
   children,
@@ -211,7 +212,7 @@ export function BookComments({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const check = () => setTooLong(el.scrollHeight > collapseAt);
+    const check = () => setTooLong(el.offsetHeight > collapseAt);
     const observer = new ResizeObserver(check);
     observer.observe(el);
     return () => observer.disconnect();
@@ -221,7 +222,6 @@ export function BookComments({
   return (
     <div className="text-neutral-600 text-sm mb-0.5">
       <div
-        ref={ref}
         className={clamped ? "max-h-24 overflow-hidden" : ""}
         style={
           clamped
@@ -230,9 +230,13 @@ export function BookComments({
               }
             : undefined
         }
-        dangerouslySetInnerHTML={html ? { __html: html } : undefined}
       >
-        {html ? undefined : children}
+        <div
+          ref={ref}
+          dangerouslySetInnerHTML={html ? { __html: html } : undefined}
+        >
+          {html ? undefined : children}
+        </div>
       </div>
       {tooLong && (
         <button
