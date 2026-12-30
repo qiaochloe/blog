@@ -6,7 +6,7 @@ import { WordDb } from "./WordDb";
 // What is done and what is left on a date, and every active day.
 export class TodayDb {
   static async get(pin: string, date: string): Promise<Today> {
-    const [cards, history, reading, readDates, question, answerDates] =
+    const [{ cards, waiting }, history, reading, readDates, question, answerDates] =
       await Promise.all([
         WordDb.due(pin, date),
         WordDb.history(pin),
@@ -22,6 +22,7 @@ export class TodayDb {
     return {
       words: {
         cards,
+        waiting,
         done: cards.length === 0 && history.reviewed.includes(date),
       },
       reading: { ...reading, done: readDates.includes(date) },

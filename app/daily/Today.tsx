@@ -10,7 +10,7 @@ import ReviewCalendar from "./ReviewCalendar";
 import { ReviewStore } from "./ReviewStore";
 import ChapterPreview from "./reading/ChapterPreview";
 import { Section, sections } from "./sections";
-import type { Today as State } from "./ReviewUser";
+import { ReviewUser, Today as State, WordCard } from "./ReviewUser";
 import Tree from "./Tree";
 import WordReview from "./WordReview";
 
@@ -23,6 +23,15 @@ export default function Today({ today, date }: { today: State; date: string }) {
     chapter: reading.done,
     question: question !== null && question.response !== null,
   });
+  // New words asked for after the daily ones.
+  const [extra, setExtra] = useState<WordCard[]>([]);
+  const [failed, setFailed] = useState(false);
+
+  const moreWords = async () => {
+    const cards = await ReviewUser.moreWords();
+    setFailed(!cards);
+    if (cards) setExtra(cards);
+  };
 
   // Something with nothing to do counts as done.
   const full = {
@@ -95,8 +104,31 @@ export default function Today({ today, date }: { today: State; date: string }) {
           </Panel>
         )}
 
-        {full.words ? (
-          <Line {...sections.words} done />
+        {extra.length > 0 ? (
+          <Panel section={sections.words}>
+            <div className="mb-2 flex items-center gap-2">
+              <Name {...sections.words} />
+              <Done section={sections.words} />
+            </div>
+            <WordReview words={extra} onDone={() => setExtra([])} />
+          </Panel>
+        ) : full.words ? (
+          <>
+            <Line
+              {...sections.words}
+              done
+              more={
+                words.waiting
+                  ? { text: "More words", onClick: moreWords }
+                  : undefined
+              }
+            />
+            {failed && (
+              <p className="text-sm text-red-600">
+                Could not load words. Try again.
+              </p>
+            )}
+          </>
         ) : (
           <Panel section={sections.words}>
             <p className="mb-2">
@@ -131,22 +163,28 @@ function Name({ href, label, lang, text }: Section) {
   );
 }
 
-type MoreLink = { text: string; href: string };
+// Opens a page, or does something in place.
+type MoreLink = { text: string } & (
+  | { href: string; onClick?: never }
+  | { onClick: () => void; href?: never }
+);
 
 const moreQuestions: MoreLink = {
   text: "More questions",
   href: sections.notes.href,
 };
 
-function More({ text, href }: MoreLink) {
-  return (
-    <Link
-      href={href}
-      prefetch={false}
-      className="ml-auto text-sm text-neutral-600 hover:text-neutral-900 hover:underline"
-    >
+function More({ text, href, onClick }: MoreLink) {
+  const style =
+    "ml-auto text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
+  return href ? (
+    <Link href={href} prefetch={false} className={style}>
       {text}
     </Link>
+  ) : (
+    <button className={style} onClick={onClick}>
+      {text}
+    </button>
   );
 }
 

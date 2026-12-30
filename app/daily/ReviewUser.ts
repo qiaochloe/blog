@@ -3,7 +3,8 @@ import type { Character, Definition, Preview } from "./reading/ReadClient";
 
 // What is done and what is left today.
 export type Today = {
-  words: { cards: WordCard[]; done: boolean };
+  // waiting is whether there are new words past the daily number.
+  words: { cards: WordCard[]; waiting: boolean; done: boolean };
   reading: {
     done: boolean;
     books: number;
@@ -48,9 +49,13 @@ export type ListedWord = {
 // Requests from the daily pages. A cookie that scripts cannot read says who is
 // asking.
 export class ReviewUser {
-  private static async post(path: string, body: object) {
+  private static async send(
+    method: "POST" | "PATCH",
+    path: string,
+    body: object,
+  ) {
     return fetch(`/api/daily/${path}`, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).catch(() => null);
@@ -58,7 +63,7 @@ export class ReviewUser {
 
   // Returns false if no one has this pin.
   static async login(pin: string): Promise<boolean> {
-    const res = await ReviewUser.post("login", { pin });
+    const res = await ReviewUser.send("POST", "login", { pin });
     try {
       // Older versions kept the pin and name here.
       localStorage.removeItem("review-user-v2");
@@ -73,18 +78,38 @@ export class ReviewUser {
 
   static async answer(cardId: string, answer: string): Promise<boolean> {
     const date = ReviewStore.today();
-    const res = await ReviewUser.post("answer", { cardId, date, answer });
+    const res = await ReviewUser.send("POST", "answer", {
+      cardId,
+      date,
+      answer,
+    });
     return res !== null && res.ok;
   }
 
   // A word that is no longer due was already graded, so that counts as saved.
   static async grade(card: WordCard, rating: number): Promise<boolean> {
     const date = ReviewStore.today();
-    const res = await ReviewUser.post("words", {
+    const res = await ReviewUser.send("POST", "words", {
       id: card.id,
       date,
       rating,
     });
     return res !== null && (res.ok || res.status === 409);
+  }
+
+  // The next new words, or null if they could not be loaded.
+  static async moreWords(): Promise<WordCard[] | null> {
+    const date = ReviewStore.today();
+    const res = await fetch(`/api/daily/words?date=${date}`).catch(() => null);
+    return res?.ok ? res.json() : null;
+  }
+
+  // Takes a word out of review, or puts it back.
+  static async remove(id: number, removed = true): Promise<boolean> {
+    const res = await ReviewUser.send("PATCH", "words", {
+      id,
+      removed: removed ? ReviewStore.today() : null,
+    });
+    return res !== null && res.ok;
   }
 }

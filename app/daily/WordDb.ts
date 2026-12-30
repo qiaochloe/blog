@@ -1,5 +1,5 @@
 import type { Grade } from "ts-fsrs";
-import { and, asc, eq, lte, min } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lte, min } from "drizzle-orm";
 import { books, chapters, wordReviews, words } from "db/schema";
 import { CharacterDb } from "./CharacterDb";
 import { Passage } from "./reading/Passage";
@@ -9,7 +9,7 @@ import { ListedWord, WordCard } from "./ReviewUser";
 import { WordScheduler } from "./WordScheduler";
 
 // Days with a review, and spans when a word was due. A span ends the day the word
-// was reviewed, or is null if it still waits.
+// was reviewed or removed, or is null if it still waits.
 type WordHistory = {
   reviewed: string[];
   waits: { from: string; to: string | null }[];
@@ -17,7 +17,8 @@ type WordHistory = {
 
 // Server side queries for word reviews.
 export class WordDb {
-  // New words started per day. The rest wait, so reviews do not pile up.
+  // New words started per day. The rest wait, so reviews do not pile up. Asking
+  // for more brings this many at a time.
   static readonly newPerDay = 10;
 
   // Days with a word review, and when each word was waiting for one. Past due
@@ -25,7 +26,12 @@ export class WordDb {
   static async history(pin: string): Promise<WordHistory> {
     const [saved, reviews] = await Promise.all([
       ReviewDb.db()
-        .select({ id: words.id, added: words.added, due: words.due })
+        .select({
+          id: words.id,
+          added: words.added,
+          due: words.due,
+          removed: words.removed,
+        })
         .from(words)
         .where(eq(words.pin, pin)),
       ReviewDb.db()
@@ -48,7 +54,7 @@ export class WordDb {
         waits.push({ from: due, to: date });
         ({ state, due } = WordScheduler.next(state, date, rating as Grade));
       }
-      waits.push({ from: word.due, to: null });
+      waits.push({ from: word.due, to: word.removed });
     }
     return {
       reviewed: Array.from(new Set(reviews.map((r) => r.date))),
@@ -64,7 +70,7 @@ export class WordDb {
     );
   }
 
-  // Every word, in reading order.
+  // Every word still in review, in reading order.
   static async list(pin: string): Promise<ListedWord[]> {
     const rows = await ReviewDb.db()
       .select({
@@ -88,7 +94,7 @@ export class WordDb {
           eq(chapters.number, words.chapter),
         ),
       )
-      .where(eq(words.pin, pin))
+      .where(and(eq(words.pin, pin), isNull(words.removed)))
       .orderBy(asc(words.bookId), asc(words.chapter), asc(words.id));
     return rows.map(({ state, ...word }) => ({
       ...word,
@@ -96,7 +102,7 @@ export class WordDb {
     }));
   }
 
-  // Every word with the day it was first saved.
+  // Every word with the day it was first saved, including removed ones.
   static async saved(pin: string) {
     const rows = await ReviewDb.db()
       .select({
@@ -104,45 +110,65 @@ export class WordDb {
         added: words.added,
         state: words.state,
         due: words.due,
+        removed: words.removed,
       })
       .from(words)
       .where(eq(words.pin, pin));
-    return rows.map(({ word, added, state, due }) => ({
+    return rows.map(({ word, added, state, due, removed }) => ({
       word,
       added,
+      removed: removed !== null,
       known: WordScheduler.progress(state, due) === 1,
     }));
   }
 
-  // Words whose first review was on this date.
+  // New words used up on this date, which are those first reviewed or removed
+  // before any review. Without the removed ones, more would take their place and
+  // reopen a finished day.
   private static async started(pin: string, date: string): Promise<number> {
-    const rows = await ReviewDb.db()
-      .select({ id: wordReviews.wordId })
-      .from(wordReviews)
-      .innerJoin(words, eq(words.id, wordReviews.wordId))
-      .where(eq(words.pin, pin))
-      .groupBy(wordReviews.wordId)
-      .having(eq(min(wordReviews.date), date));
-    return rows.length;
+    const [reviewed, [removed]] = await Promise.all([
+      ReviewDb.db()
+        .select({ id: wordReviews.wordId })
+        .from(wordReviews)
+        .innerJoin(words, eq(words.id, wordReviews.wordId))
+        .where(eq(words.pin, pin))
+        .groupBy(wordReviews.wordId)
+        .having(eq(min(wordReviews.date), date)),
+      ReviewDb.db()
+        .select({ count: count() })
+        .from(words)
+        .where(
+          and(
+            eq(words.pin, pin),
+            eq(words.removed, date),
+            isNull(words.state),
+          ),
+        ),
+    ]);
+    return reviewed.length + removed.count;
   }
 
-  // Words to review on a date, seen before first and then new ones.
-  static async due(pin: string, date: string): Promise<WordCard[]> {
-    const [rows, started] = await Promise.all([
-      ReviewDb.db()
-        .select()
-        .from(words)
-        .where(and(eq(words.pin, pin), lte(words.due, date)))
-        .orderBy(asc(words.due), asc(words.id)),
-      WordDb.started(pin, date),
-    ]);
-    const seen = rows.filter((w) => w.state !== null);
-    const fresh = rows
-      .filter((w) => w.state === null)
-      .slice(0, Math.max(0, WordDb.newPerDay - started));
-    const cards = [...seen, ...fresh];
-    const origins = await CharacterDb.find(cards.map((w) => w.word));
-    return cards.map((w) => ({
+  // Everything due on a date, seen before and new.
+  private static async ready(pin: string, date: string) {
+    const rows = await ReviewDb.db()
+      .select()
+      .from(words)
+      .where(
+        and(eq(words.pin, pin), lte(words.due, date), isNull(words.removed)),
+      )
+      .orderBy(asc(words.due), asc(words.id));
+    return {
+      seen: rows.filter((w) => w.state !== null),
+      fresh: rows.filter((w) => w.state === null),
+    };
+  }
+
+  private static async cards(
+    rows: (typeof words.$inferSelect)[],
+    date: string,
+  ): Promise<WordCard[]> {
+    const origins = await CharacterDb.find(rows.map((w) => w.word));
+    return rows.map((w) => ({
       id: w.id,
       word: w.word,
       entries: w.entries,
@@ -152,8 +178,46 @@ export class WordDb {
     }));
   }
 
+  // Words to review on a date, seen before first and then new ones. waiting is
+  // whether there are new words past the daily number.
+  static async due(
+    pin: string,
+    date: string,
+  ): Promise<{ cards: WordCard[]; waiting: boolean }> {
+    const [{ seen, fresh }, started] = await Promise.all([
+      WordDb.ready(pin, date),
+      WordDb.started(pin, date),
+    ]);
+    const left = Math.max(0, WordDb.newPerDay - started);
+    return {
+      cards: await WordDb.cards([...seen, ...fresh.slice(0, left)], date),
+      waiting: fresh.length > left,
+    };
+  }
+
+  // The next new words, for someone who has finished the daily number.
+  static async more(pin: string, date: string): Promise<WordCard[]> {
+    const { fresh } = await WordDb.ready(pin, date);
+    return WordDb.cards(fresh.slice(0, WordDb.newPerDay), date);
+  }
+
+  // Takes a word out of review on a date, or puts it back if the date is null.
+  // Returns false if the word is not this person's.
+  static async remove(
+    pin: string,
+    wordId: number,
+    removed: string | null,
+  ): Promise<boolean> {
+    const updated = await ReviewDb.db()
+      .update(words)
+      .set({ removed })
+      .where(and(eq(words.id, wordId), eq(words.pin, pin)))
+      .returning({ id: words.id });
+    return updated.length > 0;
+  }
+
   // Saves a review and sets the next due date. Returns false if the word is
-  // not this person's or is not due, such as after a double click.
+  // not this person's, was removed or is not due, such as after a double click.
   static async grade(
     pin: string,
     wordId: number,
@@ -161,7 +225,11 @@ export class WordDb {
     rating: Grade,
   ): Promise<boolean> {
     const db = ReviewDb.db();
-    const mine = and(eq(words.id, wordId), eq(words.pin, pin));
+    const mine = and(
+      eq(words.id, wordId),
+      eq(words.pin, pin),
+      isNull(words.removed),
+    );
     const [word] = await db.select().from(words).where(mine);
     if (!word || word.due > date) return false;
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Volume2 } from "lucide-react";
 import { ReviewStore } from "app/daily/ReviewStore";
-import { ListedWord } from "app/daily/ReviewUser";
+import { ListedWord, ReviewUser } from "app/daily/ReviewUser";
 import Entries from "../reading/Entries";
 import OriginList from "../reading/Origins";
 import { Passage } from "../reading/Passage";
@@ -41,6 +41,7 @@ const views: { by: Order; href: string; text: string }[] = [
 ];
 
 // Every saved word. Clicking a word says it and shows the rest under its group.
+// A removed word stays faded until the page loads again, so it can be undone.
 export default function WordList({
   words,
   origins,
@@ -51,12 +52,16 @@ export default function WordList({
   by: Order;
 }) {
   const [open, setOpen] = useState<ListedWord | null>(null);
+  const [removed, setRemoved] = useState<number[]>([]);
 
   const toggle = (word: ListedWord) => {
     if (open?.id === word.id) return setOpen(null);
     setOpen(word);
     if (!Speech.muted()) Speech.say(word.word);
   };
+
+  const mark = ({ id }: ListedWord, gone: boolean) =>
+    setRemoved((ids) => (gone ? [...ids, id] : ids.filter((i) => i !== id)));
 
   return (
     <div>
@@ -88,7 +93,7 @@ export default function WordList({
             {group.words.map((w) => (
               <button
                 key={w.id}
-                className={`rounded-md px-2 hover:ring-1 hover:ring-neutral-400 ${open?.id === w.id ? "ring-1 ring-neutral-400" : ""}`}
+                className={`rounded-md px-2 hover:ring-1 hover:ring-neutral-400 ${open?.id === w.id ? "ring-1 ring-neutral-400" : ""} ${removed.includes(w.id) ? "opacity-40" : ""}`}
                 style={{ backgroundColor: Shade.of(w.progress) }}
                 aria-expanded={open?.id === w.id}
                 onClick={() => toggle(w)}
@@ -98,7 +103,13 @@ export default function WordList({
             ))}
           </p>
           {open && group.words.some((w) => w.id === open.id) && (
-            <Details word={open} origins={origins} />
+            <Details
+              key={open.id}
+              word={open}
+              origins={origins}
+              removed={removed.includes(open.id)}
+              onRemoved={(gone) => mark(open, gone)}
+            />
           )}
         </div>
       ))}
@@ -171,7 +182,28 @@ class Groups {
 const inline =
   "underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900";
 
-function Details({ word, origins }: { word: ListedWord; origins: Origins }) {
+function Details({
+  word,
+  origins,
+  removed,
+  onRemoved,
+}: {
+  word: ListedWord;
+  origins: Origins;
+  removed: boolean;
+  onRemoved: (removed: boolean) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const toggle = async () => {
+    setBusy(true);
+    const saved = await ReviewUser.remove(word.id, !removed);
+    setBusy(false);
+    setFailed(!saved);
+    if (saved) onRemoved(!removed);
+  };
+
   const today = ReviewStore.today();
   const characters = Passage.characters(word.word, origins);
   return (
@@ -187,7 +219,15 @@ function Details({ word, origins }: { word: ListedWord; origins: Origins }) {
         >
           <Volume2 className="size-4" />
         </button>
+        <button
+          className="float-right leading-6 text-neutral-600 hover:underline"
+          disabled={busy}
+          onClick={toggle}
+        >
+          {removed ? "Undo" : "Remove"}
+        </button>
       </p>
+      {failed && <p className="text-red-600">Could not save. Try again.</p>}
       <Entries entries={word.entries} />
       {characters.length > 0 && <OriginList characters={characters} />}
       <p lang="zh-Hans" className="text-neutral-600">
@@ -212,9 +252,11 @@ function Details({ word, origins }: { word: ListedWord; origins: Origins }) {
           {word.chapterTitle}
         </Link>
         .{" "}
-        {word.due <= today
-          ? "Due for review."
-          : `Next review ${ReviewStore.short(word.due, today)}.`}
+        {removed
+          ? "Removed from review."
+          : word.due <= today
+            ? "Due for review."
+            : `Next review ${ReviewStore.short(word.due, today)}.`}
       </p>
     </div>
   );

@@ -73,6 +73,19 @@ export default function WordReview({
     }
     const rest = queue.slice(1);
     if (rating === 1) rest.push({ card, retry: true });
+    advance(rest);
+  };
+
+  const remove = async () => {
+    if (!card || busy) return;
+    setBusy(true);
+    const removed = await ReviewUser.remove(card.id);
+    setBusy(false);
+    setFailed(!removed);
+    if (removed) advance(queue.slice(1));
+  };
+
+  const advance = (rest: typeof queue) => {
     setQueue(rest);
     setShown(false);
     if (rest.length > 0) return;
@@ -124,6 +137,14 @@ export default function WordReview({
           <div className="mt-3 space-y-1 rounded-md bg-[var(--fill,var(--color-neutral-100))] px-4 py-3 text-sm">
             <p lang="zh-Hans" className="text-base font-semibold">
               {card.word}
+              <button
+                lang="en"
+                className="float-right text-sm font-normal leading-6 text-neutral-600 hover:underline"
+                disabled={busy}
+                onClick={remove}
+              >
+                Remove
+              </button>
             </p>
             <Entries entries={card.entries} />
             {card.characters.length > 0 && (

@@ -105,6 +105,8 @@ export const chapters = table(
 // Words highlighted while reading. entries is what the dictionary says, and
 // sentence is where the word was found.
 // state is the scheduler's memory of the word, null until the first review.
+// removed is the day it was taken out of review, or null. The row stays, since
+// its reviews mark days on the calendar.
 export const words = table(
   "words",
   {
@@ -122,6 +124,7 @@ export const words = table(
     added: date().notNull(),
     due: date().notNull(),
     state: jsonb(),
+    removed: date(),
   },
   (t) => [uniqueIndex().on(t.pin, t.word)],
 );

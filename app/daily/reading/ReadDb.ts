@@ -236,7 +236,7 @@ export class ReadDb {
         paragraphs,
         entries,
         origins,
-        past: here.filter((w) => !w.known).map((w) => w.word),
+        past: here.filter((w) => !w.known && !w.removed).map((w) => w.word),
         saved: here.map((w) => w.word),
       },
     };
@@ -307,7 +307,7 @@ export class ReadDb {
   }
 
   // Puts highlighted words into review from the next day. A word already in
-  // review comes back the next day. The chapter is marked read, unless the
+  // review comes back the next day, and so does a removed one. The chapter is marked read, unless the
   // reader stopped at a paragraph to resume from.
   static async submit(
     pin: string,
@@ -346,7 +346,7 @@ export class ReadDb {
         )
         .onConflictDoUpdate({
           target: [words.pin, words.word],
-          set: { due: sql`least(${words.due}, excluded.due)` },
+          set: { due: sql`least(${words.due}, excluded.due)`, removed: null },
         });
     }
     await db
