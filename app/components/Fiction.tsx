@@ -16,6 +16,7 @@ const tags = [
   "Novel",
   "Webnovel",
   "Webcomic",
+  "Manga",
 
   "Chinese",
   "Japanese",
@@ -33,6 +34,7 @@ const tags = [
   "Western Royalty",
   "Modern",
   "Sci-Fi",
+  "Fantasy",
   "ABO",
   "Role Reversal",
   "Infinite Flow",
@@ -50,7 +52,7 @@ const tagCategories = [
 type TagCategory = (typeof tagCategories)[number];
 
 const categoryToTags: Record<TagCategory, Tag[]> = {
-  medium: ["Webnovel", "Webcomic", "Novel"],
+  medium: ["Webnovel", "Webcomic", "Manga", "Novel"],
   originalLanguage: ["Chinese", "Japanese", "Korean", "English", "French"],
   relationship: ["BL", "GL", "BG"],
   setting: [
@@ -59,6 +61,7 @@ const categoryToTags: Record<TagCategory, Tag[]> = {
     "Imperial China",
     "Modern",
     "Sci-Fi",
+    "Fantasy",
     "Western Royalty",
   ],
   other: ["ABO", "Infinite Flow", "Transmigration"],
@@ -68,6 +71,7 @@ const tagStyles: Record<Tag, string> = {
   Webnovel: "bg-neutral-200 text-neutral-800",
   Novel: "bg-neutral-200 text-neutral-800",
   Webcomic: "bg-neutral-200 text-neutral-800",
+  Manga: "bg-neutral-200 text-neutral-800",
 
   Chinese: "bg-tuscan-sun-100 text-tuscan-sun-900",
   Japanese: "bg-tuscan-sun-100 text-tuscan-sun-900",
@@ -85,6 +89,7 @@ const tagStyles: Record<Tag, string> = {
   "Western Royalty": "bg-maximum-blue-100 text-maximum-blue-900",
   Modern: "bg-maximum-blue-100 text-maximum-blue-900",
   "Sci-Fi": "bg-maximum-blue-100 text-maximum-blue-900",
+  Fantasy: "bg-maximum-blue-100 text-maximum-blue-900",
   ABO: "bg-new-york-pink-100 text-new-york-pink-900",
   "Infinite Flow": "bg-sap-green-100 text-sap-green-900",
   Transmigration: "bg-kobicha-100 text-kobicha-900",
@@ -92,7 +97,9 @@ const tagStyles: Record<Tag, string> = {
 };
 
 const finishedDates = [
-  "Long ago",
+  "Elementary School",
+  "Middle School",
+  "High School",
   "Fall 2023",
   "Summer 2024",
   "Fall 2024",
@@ -117,6 +124,58 @@ type StackedBook = Omit<Book, "img"> & {
 
 const fiction: (Book | StackedBook)[] = [
   {
+    title: "Pokémon Adventures",
+    author: "Hidenori Kusaka",
+    finishedDate: "Elementary School",
+    href: "https://www.goodreads.com/series/101769-pok-mon-adventures",
+    imgs: ["pa.jpg", "pa-2.jpg", "pa-3.jpg"],
+    tags: ["Manga", "Japanese", "Fantasy"],
+    comments:
+      "This series really inspires the feeling of childhood - traveling into the world, going on adventures, and catching Pokemon. The manga series is also much darker and plot-heavy than the anime, and the villains are more well-motivated. It's just really good!",
+  },
+  {
+    title: "Kitchen Princess",
+    author: "Natsumi Ando and Miyuki Kobayashi",
+    finishedDate: "Elementary School",
+    href: "https://www.goodreads.com/series/53381-kitchen-no-ohime-sama",
+    imgs: ["kp.jpg", "kp-2.jpg", "kp-3.jpg"],
+    tags: ["Manga", "Japanese", "Modern", "BG"],
+    comments:
+      "One of the few shoujo manga I've enjoyed. While you might think that this is just slice of life, there's a lot of touching scenes in there that I still remember to this day.",
+  },
+  {
+    title: "Yu-Gi-Oh!",
+    author: "Kazuki Takahashi",
+    finishedDate: "Elementary School",
+    href: "https://www.goodreads.com/series/136468-yu-gi-oh",
+    imgs: ["ygo.jpg", "ygo-duelist.jpg", "ygo-mw.jpg"],
+    tags: ["Manga", "Japanese", "Modern", "Fantasy"],
+    comments:
+      "This series begins by introducing this spirit who punishes criminals through punishment games - this probably one of the coolest horror/mystery concepts I've seen. It also inspired me to take [Middle Egyptian](/courses#egyt-1310-middle-egyptian-i) in college.",
+  },
+  {
+    title: "Harry Potter",
+    author: "J.K. Rowling",
+    finishedDate: "Elementary School",
+    href: "https://www.goodreads.com/series/45175-harry-potter",
+    imgs: ["hp.jpg", "hp-2.jpg", "hp-3.jpg"],
+    tags: ["Novel", "English", "Fantasy"],
+    comments: `I know that this series is currently deeply unpopular in some circles. Because of what the author has said, a lot of people like to say that the series is unimpressive and unwarranting of its fame.
+
+I don't agree. I thought - and still do think - that this is probably the most impressive, immersive, and interesting world-building that I have ever read. It straddles the line between magical and illogical (similar to the way that the real world also often works in weird ways). The plot flows quickly, and you learn about the world alongside the main character. It's so good that mountains and mountains of [derivative text](https://archiveofourown.org/works?commit=Sort+and+Filter&work_search%5Bsort_column%5D=kudos_count&work_search%5Bother_tag_names%5D=&work_search%5Bexcluded_tag_names%5D=&work_search%5Bcrossover%5D=&work_search%5Bcomplete%5D=&work_search%5Bwords_from%5D=&work_search%5Bwords_to%5D=&work_search%5Bdate_from%5D=&work_search%5Bdate_to%5D=&work_search%5Bquery%5D=&work_search%5Blanguage_id%5D=&tag_id=Harry+Potter+-+J*d*+K*d*+Rowling) has been made out of it.`,
+  },
+  {
+    title: "Percy Jackson and the Olympians",
+    author: "Rick Riordan",
+    finishedDate: "Middle School",
+    href: "https://rickriordan.com/series/percy-jackson-and-the-olympians/",
+    imgs: ["pj.jpg", "pj-2.jpg", "pj-3.jpg"],
+    tags: ["Novel", "English", "Modern", "Fantasy"],
+    comments: `Like many people, I had a mythology phase - and it was mostly because of this book. *Percy Jackson’s Greek Heroes* and *Percy Jackson’s Greek Gods* is particularly good because you can actually read the real stories! It was amazing.
+
+I will say that the actual series doesn't quite have as much reread value as some of the other items on this list. The plot gets convoluted, some of the pacing is slow, and there is a massive cast and POV switches every chapter. By the time I got to *The Heroes of Olympus*, I was very much trudging to the end. (I also think that the *Kane Chronicles* is actually a bit better than the original series.`,
+  },
+  {
     title: "Project Hail Mary",
     author: "Andy Weir",
     finishedDate: new Date("2025-10-21"),
@@ -131,8 +190,8 @@ const fiction: (Book | StackedBook)[] = [
     author: "Aka Akasaka",
     finishedDate: new Date("2025-06-21"),
     href: "https://guya.cubari.moe/",
-    img: "kaguya-sama.jpeg",
-    tags: ["Webcomic", "Japanese", "Modern", "BG"],
+    imgs: ["kaguya-sama-1.jpg", "kaguya-sama-2.jpg", "kaguya-sama-3.jpg"],
+    tags: ["Manga", "Japanese", "Modern", "BG"],
     comments:
       "Read it after enjoying Akasaka's other work, Oshi no Ko. I don't typically read slice-of-life, but I thought that this had a really solid start and end. Something that's really great about slice-of-life romance is that the main characters have meaningful platonic friendships with other people too. The couple doesn't live in a two-man world. I appreciate that.",
   },
@@ -141,8 +200,8 @@ const fiction: (Book | StackedBook)[] = [
     author: "Aka Akasaka",
     finishedDate: new Date("2025-06-18"),
     href: "https://www.goodreads.com/book/show/55222222-1-oshi-no-ko-1",
-    img: "onk.jpeg",
-    tags: ["Webcomic", "Japanese", "Modern", "BG"],
+    imgs: ["onk.jpeg", "onk-2.jpg", "onk-3.jpg"],
+    tags: ["Manga", "Japanese", "Modern", "BG"],
     comments:
       "Oshi no Ko raises the standard of media for me. First, the manga is seriously good. The premise is refreshingly original: two fans of a pop idol die and are reincarnated as her twin children. It sets the stage perfectly for a comedy-mystery-drama.\n\nI'm someone who cares about character design first and foremost. The main characters, Aqua and Ruby, have a sort of compelling attraction that real celebrities have. Frankly speaking, I can see why literally every major female character (Kana, Akane, Ruby) fall in love with Aqua. \n\nAka was very creative with the entertainment setting. For context, most of the media I've seen about showbiz comes from China and tends to revolve around 'face-slapping' revenge arcs. In contrast, Oshi no Ko dives deep into unique Japanese entertainment culture characteristics (idols, 2.5D musicals, manga) and doesn't shy away from serious topics like cyberbulling, stalking, and industry abuse. (I'm not even mad about the ending.)\n\nLastly, all the adaptations have been strong across the board. The animation is beautiful, and the music from Yoasobi slaps. [Idol](https://youtu.be/RkjSfZ30GM4?si=w45tDhaauRsNPqI7) is probably my most played song on DDR.",
   },
@@ -179,7 +238,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     title: "Kaleidoscope of Death",
     author: "西子绪",
-    finishedDate: "Long ago",
+    finishedDate: "High School",
     href: "https://www.novelupdates.com/series/kaleidoscope-of-death/",
     img: "kod.jpeg",
     tags: ["Webnovel", "Chinese", "BL", "Infinite Flow"],
@@ -189,7 +248,7 @@ const fiction: (Book | StackedBook)[] = [
   {
     title: "Liu Yao: The Revitalization of Fuyao Sect",
     author: "Priest",
-    finishedDate: "Long ago",
+    finishedDate: "High School",
     href: "https://www.novelupdates.com/series/liu-yao-the-revitalization-of-fuyao-sect/",
     img: "lytrofs.jpeg",
     tags: ["Webnovel", "Chinese", "BL", "Xianxia"],
@@ -249,7 +308,7 @@ const fiction: (Book | StackedBook)[] = [
     title:
       "Transmigrating Into The Heartthrob’s Cannon Fodder Childhood Friend",
     author: "妾在山阳",
-    finishedDate: "Long ago",
+    finishedDate: "High School",
     href: "https://www.novelupdates.com/series/transmigrating-into-the-heartthrobs-cannon-fodder-childhood-friend/",
     img: "titcfcf.jpeg",
     tags: ["Webnovel", "Chinese", "BL", "Modern", "Transmigration"],
@@ -279,10 +338,10 @@ const fiction: (Book | StackedBook)[] = [
   {
     title: "Hell's Paradise: Jigokuraku",
     author: "Yuji Kaku",
-    finishedDate: "Long ago",
+    finishedDate: "High School",
     href: "https://www.goodreads.com/series/225906-jigokuraku",
-    img: "hpj.jpeg",
-    tags: ["Webcomic", "Japanese"],
+    imgs: ["hpj.jpeg", "hpj-2.jpg", "hpj-3.jpg"],
+    tags: ["Manga", "Japanese"],
     comments:
       "Japanese manga series. Vivid cast of characters, gorgeous art, and some horror elements.",
   },
@@ -292,7 +351,7 @@ const fiction: (Book | StackedBook)[] = [
     finishedDate: new Date("2024-05-22"),
     href: "https://www.goodreads.com/book/show/186074.The_Name_of_the_Wind",
     img: "tnotw.jpeg",
-    tags: ["Novel", "English"],
+    tags: ["Novel", "English", "Fantasy"],
     comments:
       "American fantasy novel. Probably the best I've read so fair. Rotherfuss is a master of language, and he makes stories seem magical. Reminds me a little bit of Ken Liu's book The Grace of Kings; while Ken Liu draws upon stories from Chinese history, Rotherfuss pulls a lot from Western tradition.",
   },
