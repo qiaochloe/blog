@@ -1,4 +1,4 @@
-import { Highlight } from "./ReadClient";
+import { Character, Highlight, Origins } from "./ReadClient";
 
 // A word being highlighted now, or one saved before.
 export type Token = {
@@ -23,6 +23,12 @@ export class Passage {
       if (at < end) return match[0].trim();
     }
     return paragraph;
+  }
+
+  // The characters of a word in order. One with no origin is left out.
+  static characters(word: string, origins: Origins): Character[] {
+    const unique = Array.from(new Set(Array.from(word)));
+    return unique.flatMap((c) => origins[c] ?? []);
   }
 
   static marks(chapter: string[][], words: string[]): Marks {

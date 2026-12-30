@@ -1,29 +1,22 @@
 import { sql } from "drizzle-orm";
 import { characters } from "db/schema";
 import { ReviewDb } from "./ReviewDb";
-import type { Character } from "./reading/ReadClient";
+import type { Origins } from "./reading/ReadClient";
 
 // Server side lookup of how characters are built.
 export class CharacterDb {
-  // The characters in each word, in order. One that is not in the table is left
-  // out.
-  static async find(words: string[]): Promise<Record<string, Character[]>> {
-    const wanted = Array.from(new Set(words.flatMap((w) => Array.from(w))));
+  // Every character in the texts that is in the table.
+  static async find(texts: string[]): Promise<Origins> {
+    const wanted = Array.from(new Set(texts.flatMap((t) => Array.from(t))));
     if (wanted.length === 0) return {};
     const rows = await ReviewDb.db()
       .select()
       .from(characters)
       .where(sql`${characters.character} = any(${sql.param(wanted)})`);
-    const found = new Map(
+    return Object.fromEntries(
       rows.map(({ history, note, ...row }) => [
         row.character,
         { ...row, note: (note ?? CharacterDb.brief(history)) || null },
-      ]),
-    );
-    return Object.fromEntries(
-      words.map((word) => [
-        word,
-        Array.from(new Set(Array.from(word))).flatMap((c) => found.get(c) ?? []),
       ]),
     );
   }

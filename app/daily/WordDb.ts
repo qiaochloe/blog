@@ -2,6 +2,7 @@ import type { Grade } from "ts-fsrs";
 import { and, asc, eq, lte, min } from "drizzle-orm";
 import { books, chapters, wordReviews, words } from "db/schema";
 import { CharacterDb } from "./CharacterDb";
+import { Passage } from "./reading/Passage";
 import { ReviewDb } from "./ReviewDb";
 import { ReviewStore } from "./ReviewStore";
 import { ListedWord, WordCard } from "./ReviewUser";
@@ -146,7 +147,7 @@ export class WordDb {
       word: w.word,
       entries: w.entries,
       sentence: w.sentence,
-      characters: origins[w.word],
+      characters: Passage.characters(w.word, origins),
       gaps: WordScheduler.gaps(w.state, date),
     }));
   }

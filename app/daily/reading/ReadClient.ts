@@ -31,6 +31,9 @@ export type Character = {
   note: string | null;
 };
 
+// Characters by themselves, so one shared by many words is sent once.
+export type Origins = Record<string, Character>;
+
 export type Book = {
   id: number;
   title: string;
@@ -72,6 +75,7 @@ export type Chapter = {
   // Paragraphs split into words.
   paragraphs: string[][];
   entries: Record<string, Definition[]>;
+  origins: Origins;
   // Words in this chapter that were saved before and are not known yet.
   past: string[];
   // Every word in this chapter that was saved before, known or not.
@@ -103,12 +107,6 @@ export class ReadClient {
   static define(text: string) {
     return ReadClient.send<{ entries: Definition[] }>(
       `define?text=${encodeURIComponent(text)}`,
-    );
-  }
-
-  static origin(text: string) {
-    return ReadClient.send<{ characters: Character[] }>(
-      `origin?text=${encodeURIComponent(text)}`,
     );
   }
 

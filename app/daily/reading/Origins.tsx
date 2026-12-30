@@ -39,12 +39,14 @@ export default function Origins({ characters }: { characters: Character[] }) {
   );
 }
 
-// The parts alone, one line for each character, so the panel stays short while
-// reading. A character with no parts shows the first sentence of its note.
+// One line of parts for each character, so the panel stays short while reading.
+// One or two characters also get their notes. In a longer phrase, only a
+// character with no parts shows the first sentence of its note.
 export function Brief({ characters }: { characters: Character[] }) {
   if (characters.length === 0) {
     return <p className="text-neutral-600">No origin found.</p>;
   }
+  const phrase = characters.length > 2;
   return (
     <div className="origins space-y-0.5 text-neutral-600">
       {characters.map((c) => (
@@ -54,15 +56,18 @@ export function Brief({ characters }: { characters: Character[] }) {
               {c.character}
             </span>
           )}
-          <p>
-            {c.parts.length === 0 && c.note?.split(/(?<=\.) /)[0]}
+          <div>
             {c.parts.map((p, i) => (
               <span key={i}>
                 {i > 0 && ", "}
                 <span lang="zh-Hans">{p.character}</span> {says(p)}
               </span>
             ))}
-          </p>
+            {!phrase && c.note && <p>{c.note}</p>}
+            {phrase && c.parts.length === 0 && (
+              <p>{c.note?.split(/(?<=\.) /)[0]}</p>
+            )}
+          </div>
         </div>
       ))}
     </div>

@@ -11,9 +11,9 @@ import { sections } from "app/daily/sections";
 import {
   Book,
   Chapter,
-  Character,
   Definition,
   Highlight,
+  Origins,
   ReadClient,
 } from "./ReadClient";
 import Entries from "./Entries";
@@ -218,6 +218,7 @@ export default function ChapterView({
         setMuted(!muted);
       }}
       focus={focus}
+      origins={chapter.origins}
       highlights={highlights}
       onLook={look}
       onAdd={() => {
@@ -377,6 +378,7 @@ function Panel({
   muted,
   onMute,
   focus,
+  origins,
   highlights,
   onLook,
   onAdd,
@@ -389,23 +391,15 @@ function Panel({
   muted: boolean;
   onMute: () => void;
   focus: Focus | null;
+  origins: Origins;
   highlights: Highlight[];
   onLook: (highlight: Highlight) => void;
   onAdd: () => void;
 }) {
   const added = highlights.some((h) => h.word === focus?.text);
-  const [origin, setOrigin] = useState<{
-    word: string;
-    // Null when they could not be loaded.
-    characters: Character[] | null;
-  } | null>(null);
-  // Looking at another word closes it.
-  const open = origin?.word === focus?.text ? origin : null;
-  const toggle = async (word: string) => {
-    if (open?.characters) return setOrigin(null);
-    const found = await ReadClient.origin(word).catch(() => null);
-    setOrigin({ word, characters: found?.characters ?? null });
-  };
+  // The word whose origin is open. Looking at another word closes it.
+  const [opened, setOpened] = useState<string | null>(null);
+  const open = focus !== null && opened === focus.text;
   return (
     <div className="text-sm leading-snug">
       <div className="mb-4 flex items-center gap-3">
@@ -454,8 +448,8 @@ function Panel({
             <button
               lang="en"
               className="float-right text-sm font-normal leading-7 text-neutral-600 hover:text-neutral-900 hover:underline"
-              aria-expanded={Boolean(open)}
-              onClick={() => toggle(focus.text)}
+              aria-expanded={open}
+              onClick={() => setOpened(open ? null : focus.text)}
             >
               Origin
             </button>
@@ -463,11 +457,7 @@ function Panel({
           {focus.entries && <Entries entries={focus.entries} />}
           {open && (
             <div className="mt-2">
-              {open.characters ? (
-                <Brief characters={open.characters} />
-              ) : (
-                <p className="text-red-600">Could not load. Try again.</p>
-              )}
+              <Brief characters={Passage.characters(focus.text, origins)} />
             </div>
           )}
           {!added && (

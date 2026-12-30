@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Volume2 } from "lucide-react";
 import { ReviewStore } from "app/daily/ReviewStore";
 import { ListedWord } from "app/daily/ReviewUser";
 import Entries from "../reading/Entries";
-import Origins from "../reading/Origins";
-import { Character, ReadClient } from "../reading/ReadClient";
+import OriginList from "../reading/Origins";
+import { Passage } from "../reading/Passage";
+import type { Origins } from "../reading/ReadClient";
 import { Speech } from "../reading/Speech";
 
 // The color of a word, blended from three colors by how well it is known.
@@ -42,9 +43,11 @@ const views: { by: Order; href: string; text: string }[] = [
 // Every saved word. Clicking a word says it and shows the rest under its group.
 export default function WordList({
   words,
+  origins,
   by,
 }: {
   words: ListedWord[];
+  origins: Origins;
   by: Order;
 }) {
   const [open, setOpen] = useState<ListedWord | null>(null);
@@ -95,7 +98,7 @@ export default function WordList({
             ))}
           </p>
           {open && group.words.some((w) => w.id === open.id) && (
-            <Details word={open} />
+            <Details word={open} origins={origins} />
           )}
         </div>
       ))}
@@ -168,24 +171,9 @@ class Groups {
 const inline =
   "underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900";
 
-function Details({ word }: { word: ListedWord }) {
+function Details({ word, origins }: { word: ListedWord; origins: Origins }) {
   const today = ReviewStore.today();
-  const [characters, setCharacters] = useState<Character[]>([]);
-  const [failed, setFailed] = useState(false);
-
-  // Origins load when a word opens, so the page stays small as the list grows.
-  useEffect(() => {
-    let current = true;
-    setCharacters([]);
-    setFailed(false);
-    ReadClient.origin(word.word)
-      .then((found) => current && setCharacters(found.characters))
-      .catch(() => current && setFailed(true));
-    return () => {
-      current = false;
-    };
-  }, [word.word]);
-
+  const characters = Passage.characters(word.word, origins);
   return (
     <div className="sticky bottom-4 mt-3 max-h-[50vh] space-y-2 overflow-y-auto rounded-md bg-neutral-100 ring-4 ring-white px-4 py-3 text-sm">
       <p>
@@ -201,8 +189,7 @@ function Details({ word }: { word: ListedWord }) {
         </button>
       </p>
       <Entries entries={word.entries} />
-      {characters.length > 0 && <Origins characters={characters} />}
-      {failed && <p className="text-red-600">Could not load the origin.</p>}
+      {characters.length > 0 && <OriginList characters={characters} />}
       <p lang="zh-Hans" className="text-neutral-600">
         {word.sentence}
       </p>
