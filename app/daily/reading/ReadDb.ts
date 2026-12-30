@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { books, chapters, dict, words } from "db/schema";
+import { CharacterDb } from "app/daily/CharacterDb";
 import { ReviewDb } from "app/daily/ReviewDb";
 import { ReviewStore } from "app/daily/ReviewStore";
 import type { Today } from "app/daily/ReviewUser";
@@ -223,6 +224,7 @@ export class ReadDb {
     const { paragraphs, entries } = row.glossed ?? (await ReadDb.gloss(row));
     const text = paragraphs.map((p) => p.join("")).join("\n");
     const here = saved.filter((w) => text.includes(w.word));
+    const origins = await CharacterDb.find([text]);
     return {
       book,
       added: saved.filter((w) => w.added === date).length,
@@ -233,6 +235,7 @@ export class ReadDb {
         stoppedAt,
         paragraphs,
         entries,
+        origins,
         past: here.filter((w) => !w.known).map((w) => w.word),
         saved: here.map((w) => w.word),
       },

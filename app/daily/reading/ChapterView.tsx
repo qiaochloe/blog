@@ -8,9 +8,17 @@ import { Check, Volume2, VolumeX } from "lucide-react";
 import Button from "app/components/Button";
 import { ReviewStore } from "app/daily/ReviewStore";
 import { sections } from "app/daily/sections";
-import { Book, Chapter, Definition, Highlight, ReadClient } from "./ReadClient";
+import {
+  Book,
+  Chapter,
+  Definition,
+  Highlight,
+  Origins,
+  ReadClient,
+} from "./ReadClient";
 import Entries from "./Entries";
 import { Draft, Passage } from "./Passage";
+import { Brief } from "./Origins";
 import { Speech } from "./Speech";
 
 const plain = "text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
@@ -210,6 +218,7 @@ export default function ChapterView({
         setMuted(!muted);
       }}
       focus={focus}
+      origins={chapter.origins}
       highlights={highlights}
       onLook={look}
       onAdd={() => {
@@ -327,7 +336,11 @@ export default function ChapterView({
         >
           CC-CEDICT
         </a>
-        , CC BY-SA 4.0.
+        , CC BY-SA 4.0. Origins from{" "}
+        <a href="https://www.dong-chinese.com/wiki" target="_blank">
+          Dong Chinese
+        </a>
+        .
       </p>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
@@ -365,6 +378,7 @@ function Panel({
   muted,
   onMute,
   focus,
+  origins,
   highlights,
   onLook,
   onAdd,
@@ -377,6 +391,7 @@ function Panel({
   muted: boolean;
   onMute: () => void;
   focus: Focus | null;
+  origins: Origins;
   highlights: Highlight[];
   onLook: (highlight: Highlight) => void;
   onAdd: () => void;
@@ -427,12 +442,21 @@ function Panel({
             >
               <Volume2 className="size-4" />
             </button>
+            {!added && (
+              <button
+                lang="en"
+                className="float-right text-sm font-normal leading-7 underline"
+                onClick={onAdd}
+              >
+                Highlight
+              </button>
+            )}
           </p>
-          {focus.entries && <Entries entries={focus.entries} />}
-          {!added && (
-            <button className="mt-2 underline" onClick={onAdd}>
-              Highlight
-            </button>
+          {focus.entries && (
+            <div className="space-y-2">
+              <Entries entries={focus.entries} />
+              <Brief characters={Passage.characters(focus.text, origins)} />
+            </div>
           )}
         </div>
       )}

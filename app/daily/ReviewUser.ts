@@ -1,5 +1,5 @@
 import { Question, ReviewStore } from "./ReviewStore";
-import type { Definition, Preview } from "./reading/ReadClient";
+import type { Character, Definition, Preview } from "./reading/ReadClient";
 
 // What is done and what is left today.
 export type Today = {
@@ -26,6 +26,7 @@ export type WordCard = {
   word: string;
   entries: Definition[];
   sentence: string;
+  characters: Character[];
   gaps: number[];
 };
 

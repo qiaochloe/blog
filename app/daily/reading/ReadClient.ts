@@ -5,6 +5,35 @@ export type Definition = {
   part?: string;
 };
 
+export type Role =
+  | "meaning"
+  | "sound"
+  | "picture"
+  | "shorthand"
+  | "marker"
+  | "unclear";
+
+// One part of a character. text says what it means or shows, and pinyin is there
+// when it gives the sound. more is extra detail that reading leaves out.
+export type Part = {
+  character: string;
+  roles: Role[];
+  text?: string;
+  pinyin?: string;
+  more?: string;
+};
+
+// How a character is built. note is there when the parts do not explain it.
+export type Character = {
+  character: string;
+  pinyin: string | null;
+  parts: Part[];
+  note: string | null;
+};
+
+// Characters by themselves, so one shared by many words is sent once.
+export type Origins = Record<string, Character>;
+
 export type Book = {
   id: number;
   title: string;
@@ -46,6 +75,7 @@ export type Chapter = {
   // Paragraphs split into words.
   paragraphs: string[][];
   entries: Record<string, Definition[]>;
+  origins: Origins;
   // Words in this chapter that were saved before and are not known yet.
   past: string[];
   // Every word in this chapter that was saved before, known or not.

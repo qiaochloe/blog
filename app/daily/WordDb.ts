@@ -1,6 +1,8 @@
 import type { Grade } from "ts-fsrs";
 import { and, asc, eq, lte, min } from "drizzle-orm";
 import { books, chapters, wordReviews, words } from "db/schema";
+import { CharacterDb } from "./CharacterDb";
+import { Passage } from "./reading/Passage";
 import { ReviewDb } from "./ReviewDb";
 import { ReviewStore } from "./ReviewStore";
 import { ListedWord, WordCard } from "./ReviewUser";
@@ -138,11 +140,14 @@ export class WordDb {
     const fresh = rows
       .filter((w) => w.state === null)
       .slice(0, Math.max(0, WordDb.newPerDay - started));
-    return [...seen, ...fresh].map((w) => ({
+    const cards = [...seen, ...fresh];
+    const origins = await CharacterDb.find(cards.map((w) => w.word));
+    return cards.map((w) => ({
       id: w.id,
       word: w.word,
       entries: w.entries,
       sentence: w.sentence,
+      characters: Passage.characters(w.word, origins),
       gaps: WordScheduler.gaps(w.state, date),
     }));
   }

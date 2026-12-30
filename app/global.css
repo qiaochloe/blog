@@ -888,3 +888,35 @@ hr {
     display: none;
   }
 }
+
+/* Rare parts of characters, which most devices cannot draw. Built by
+   scripts/build-parts-font.py. A file loads only when a page shows one of its
+   characters. */
+@font-face {
+  font-family: "Old Parts";
+  src: url("/fonts/old-parts-noto.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+2E80, U+2E8C, U+2E8D, U+2E97, U+2EAE, U+2EBC, U+2ECF, U+31DA, U+3401, U+3405, U+3406, U+342C, U+342D, U+3430, U+3431, U+34B8, U+34BC, U+34DE, U+353E, U+355E, U+3561, U+3563, U+356F, U+35CA, U+3694, U+3696, U+3749, U+3761, U+3775, U+37A2, U+382D, U+382F, U+3836, U+3840, U+386D, U+3886, U+38C7, U+396F, U+39B0, U+39DC, U+3A2A, U+3A9F, U+3AC3, U+3B0E, U+3B30, U+3BE5, U+3C7F, U+3C8B, U+3CC4, U+3F0C, U+3FFD, U+4140, U+41C2, U+4286, U+42AA, U+4343, U+4491, U+4592, U+45B5, U+470C, U+4754, U+4800, U+49F9, U+4B3C, U+4C1C, U+4C1F, U+9FB0, U+9FB6, U+9FB9, U+9FBA, U+20087, U+2298F, U+241FE, U+248E9, U+26951, U+27FB7, U+2C72F;
+}
+
+@font-face {
+  font-family: "Old Parts";
+  src: url("/fonts/old-parts-plangothic-1.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+20041, U+20082, U+20086, U+20088, U+20094, U+200A2, U+200A4, U+200B9, U+200CA, U+200D3, U+20336, U+20479, U+204E5, U+20679, U+20695, U+2090E, U+2098D, U+20992, U+2099D, U+209AA, U+20A27, U+20A7A, U+20AD3, U+20B1C, U+20B1D, U+20B24, U+20B2A, U+20B36, U+20BD1, U+211A7, U+2123C, U+21249, U+2136C, U+21569, U+21C52, U+21D42, U+21FE7, U+21FFA, U+22016, U+221B6, U+221C1, U+221C7, U+22371, U+22398, U+22994, U+229E4, U+22CCE, U+22DA1, U+22F38, U+22F73, U+22FBF, U+231AA, U+23386, U+233DF, U+233EE, U+239BC, U+23D92, U+2450C, U+25055, U+25115, U+251E1, U+25386, U+268DE, U+26C0B, U+26C29, U+27751, U+27BAB, U+27D2A, U+27DA0, U+27E07, U+27FDB, U+282A0, U+28B57, U+2A9C7, U+2C407, U+2D546;
+}
+
+@font-face {
+  font-family: "Old Parts";
+  src: url("/fonts/old-parts-plangothic-2.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+3018D, U+31594;
+}
+
+.origins {
+  font-family:
+    "Old Parts",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
