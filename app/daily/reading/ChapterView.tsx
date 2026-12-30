@@ -28,14 +28,16 @@ type Focus = { text: string; sentence: string; entries: Definition[] | null };
 // One chapter. Clicking a word highlights it, says it and shows its meaning in
 // the margin, or at the bottom on small screens. Words saved before keep their
 // pinyin until they are known. added is how many words were first saved on the
-// date.
+// date, and today has the ones still in review.
 export default function ChapterView({
   added,
+  today,
   date,
   book,
   chapter,
 }: {
   added: number;
+  today: string[];
   date: string;
   book: Book;
   chapter: Chapter;
@@ -117,8 +119,9 @@ export default function ChapterView({
       setFocus(null);
       return change(highlights.filter((h) => h !== old));
     }
-    // A click inside a phrase saved before takes the whole phrase.
-    const word = past.phrases.find(covers) ?? text;
+    // A click inside a longer phrase saved before takes the whole phrase.
+    const word =
+      past.phrases.find((p) => p.length > text.length && covers(p)) ?? text;
     const sentence = Passage.sentence(paragraph, at);
     const highlight = {
       word,
@@ -219,6 +222,7 @@ export default function ChapterView({
       }}
       focus={focus}
       origins={chapter.origins}
+      today={today}
       highlights={highlights}
       onLook={look}
       onAdd={() => {
@@ -260,23 +264,32 @@ export default function ChapterView({
           return (
             <p key={i} className="scroll-mt-4">
               {Passage.tokens(tokens, now, past).map((t, j) => {
-                const at = start;
+                const from = start;
                 start += t.text.length;
                 if (!t.word) return t.text;
+                const pinyin = chapter.entries[t.text]?.[0].pinyin;
                 return (
-                  <span
-                    key={j}
-                    className={`cursor-pointer ${t.mark === "now" ? "bg-tuscan-sun-100" : "hover:bg-neutral-100"}`}
-                    onClick={() => click(paragraph, t.text, at)}
-                  >
-                    {t.mark && chapter.entries[t.text] ? (
-                      <Pinyin
-                        text={t.text}
-                        pinyin={chapter.entries[t.text][0].pinyin}
-                      />
-                    ) : (
-                      t.text
-                    )}
+                  <span key={j} className="group cursor-pointer">
+                    {t.pieces.map((p) => (
+                      <span
+                        key={p.at}
+                        className={
+                          p.mark === "now"
+                            ? "bg-tuscan-sun-100"
+                            : "group-hover:bg-neutral-100"
+                        }
+                        onClick={() => click(paragraph, t.text, from + p.at)}
+                      >
+                        {p.mark && pinyin ? (
+                          <Pinyin
+                            text={p.text}
+                            pinyin={Passage.pinyin(t, p, pinyin)}
+                          />
+                        ) : (
+                          p.text
+                        )}
+                      </span>
+                    ))}
                   </span>
                 );
               })}
@@ -345,7 +358,12 @@ export default function ChapterView({
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
       {margin &&
-        createPortal(<div className="sticky top-8">{panel}</div>, margin)}
+        createPortal(
+          <div className="sticky top-8 -ml-2 max-h-[calc(100vh-4rem)] overflow-y-auto pl-2">
+            {panel}
+          </div>,
+          margin,
+        )}
       <div className="fixed inset-x-0 bottom-0 max-h-44 overflow-y-auto border-t border-neutral-300 bg-white px-4 py-3 lg:hidden">
         {panel}
       </div>
@@ -368,7 +386,7 @@ function Pinyin({ text, pinyin }: { text: string; pinyin: string }) {
 }
 
 // Save and mute buttons with how many words are new today, the meaning of the last word
-// clicked, then all highlighted words.
+// clicked, then the words saved today and the ones highlighted since.
 function Panel({
   fresh,
   reached,
@@ -379,6 +397,7 @@ function Panel({
   onMute,
   focus,
   origins,
+  today,
   highlights,
   onLook,
   onAdd,
@@ -392,21 +411,24 @@ function Panel({
   onMute: () => void;
   focus: Focus | null;
   origins: Origins;
+  today: string[];
   highlights: Highlight[];
   onLook: (highlight: Highlight) => void;
   onAdd: () => void;
 }) {
-  const added = highlights.some((h) => h.word === focus?.text);
+  const words: Highlight[] = [
+    ...today.map((word) => ({ word, sentence: "" })),
+    ...highlights.filter((h) => !today.includes(h.word)),
+  ];
+  const added = words.some((w) => w.word === focus?.text);
   return (
     <div className="text-sm leading-snug">
-      <div className="mb-4 flex items-center gap-3">
-        <button
-          className={`${Button.style} min-w-16`}
-          disabled={busy}
-          onClick={onSave}
-        >
-          {stopped ? "Saved" : "Save"}
-        </button>
+      <div className="mb-3 flex items-center gap-3">
+        <span className="min-w-12">
+          <button className={Button.inline} disabled={busy} onClick={onSave}>
+            {stopped ? "Saved" : "Save"}
+          </button>
+        </span>
         {fresh > 0 && (
           <span className="flex items-center gap-1 whitespace-nowrap text-neutral-600">
             {fresh} new {fresh === 1 ? "word" : "words"}
@@ -460,15 +482,15 @@ function Panel({
           )}
         </div>
       )}
-      {highlights.length > 0 && (
+      {words.length > 0 && (
         <p lang="zh-Hans" className="text-neutral-600">
-          {highlights.map((h) => (
+          {words.map((w) => (
             <button
-              key={h.word}
+              key={w.word}
               className="mr-3 hover:text-neutral-900 hover:underline"
-              onClick={() => onLook(h)}
+              onClick={() => onLook(w)}
             >
-              {h.word}
+              {w.word}
             </button>
           ))}
         </p>

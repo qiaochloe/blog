@@ -54,6 +54,7 @@ export default async function Page({ params }: Props) {
     <ChapterView
       key={found.chapter.number}
       added={found.added}
+      today={found.today}
       date={date}
       book={found.book}
       chapter={found.chapter}

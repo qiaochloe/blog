@@ -206,14 +206,19 @@ export class ReadDb {
     return rows[0]?.title ?? null;
   }
 
-  // One chapter with its book, the past words in it, and how many words were
-  // first saved on a date.
+  // One chapter with its book, the past words in it, how many words were first
+  // saved on a date, and the ones of those still in review.
   static async chapter(
     pin: string,
     bookId: number,
     number: number,
     date: string,
-  ): Promise<{ book: Book; chapter: Chapter; added: number } | null> {
+  ): Promise<{
+    book: Book;
+    chapter: Chapter;
+    added: number;
+    today: string[];
+  } | null> {
     const [book, row, saved] = await Promise.all([
       ReadDb.book(pin, bookId),
       ReadDb.row(pin, bookId, number),
@@ -224,10 +229,13 @@ export class ReadDb {
     const { paragraphs, entries } = row.glossed ?? (await ReadDb.gloss(row));
     const text = paragraphs.map((p) => p.join("")).join("\n");
     const here = saved.filter((w) => text.includes(w.word));
-    const origins = await CharacterDb.find([text]);
+    const added = saved.filter((w) => w.added === date);
+    const today = added.filter((w) => !w.removed).map((w) => w.word);
+    const origins = await CharacterDb.find([text, ...today]);
     return {
       book,
-      added: saved.filter((w) => w.added === date).length,
+      added: added.length,
+      today,
       chapter: {
         number,
         title,

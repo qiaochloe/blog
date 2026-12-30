@@ -113,7 +113,8 @@ export class WordDb {
         removed: words.removed,
       })
       .from(words)
-      .where(eq(words.pin, pin));
+      .where(eq(words.pin, pin))
+      .orderBy(asc(words.id));
     return rows.map(({ word, added, state, due, removed }) => ({
       word,
       added,
