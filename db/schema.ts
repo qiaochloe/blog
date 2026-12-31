@@ -139,6 +139,20 @@ export const wordReviews = table("word_reviews", {
   rating: integer().notNull(),
 });
 
+// More sentences for a word, written by the daily run in the sense the novel used
+// and shown in id order, so later reviews are not of the novel's sentence.
+export const sentences = table(
+  "sentences",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    wordId: integer()
+      .notNull()
+      .references(() => words.id),
+    text: text().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.wordId, t.text)],
+);
+
 // CC-CEDICT, loaded by scripts/load-dict.mts.
 export const dict = table(
   "dict",

@@ -1,6 +1,6 @@
 import type { Grade } from "ts-fsrs";
-import { and, asc, count, eq, isNull, lte, min } from "drizzle-orm";
-import { books, chapters, wordReviews, words } from "db/schema";
+import { and, asc, count, eq, inArray, isNull, lte, min } from "drizzle-orm";
+import { books, chapters, sentences, wordReviews, words } from "db/schema";
 import { CharacterDb } from "./CharacterDb";
 import { Passage } from "./reading/Passage";
 import { ReviewDb } from "./ReviewDb";
@@ -164,16 +164,49 @@ export class WordDb {
     };
   }
 
+  // Sentences in the order to ask with. The first review uses the novel's, and
+  // each later one uses the next written one. Retries go backward from there, so
+  // they do not use up the sentence for the next review.
+  private static rotation(
+    original: string,
+    written: string[],
+    reviews: number,
+  ): string[] {
+    const back = [...written].reverse();
+    if (reviews === 0 || back.length === 0) return [original, ...back];
+    const start = back.length - 1 - ((reviews - 1) % back.length);
+    return [...back.slice(start), ...back.slice(0, start)];
+  }
+
   private static async cards(
     rows: (typeof words.$inferSelect)[],
     date: string,
   ): Promise<WordCard[]> {
-    const origins = await CharacterDb.find(rows.map((w) => w.word));
+    if (rows.length === 0) return [];
+    const ids = rows.map((w) => w.id);
+    const [origins, written, reviews] = await Promise.all([
+      CharacterDb.find(rows.map((w) => w.word)),
+      ReviewDb.db()
+        .select({ wordId: sentences.wordId, text: sentences.text })
+        .from(sentences)
+        .where(inArray(sentences.wordId, ids))
+        .orderBy(asc(sentences.id)),
+      ReviewDb.db()
+        .select({ wordId: wordReviews.wordId, count: count() })
+        .from(wordReviews)
+        .where(inArray(wordReviews.wordId, ids))
+        .groupBy(wordReviews.wordId),
+    ]);
     return rows.map((w) => ({
       id: w.id,
       word: w.word,
       entries: w.entries,
       sentence: w.sentence,
+      sentences: WordDb.rotation(
+        w.sentence,
+        written.filter((s) => s.wordId === w.id).map((s) => s.text),
+        reviews.find((r) => r.wordId === w.id)?.count ?? 0,
+      ),
       characters: Passage.characters(w.word, origins),
       gaps: WordScheduler.gaps(w.state, date),
     }));

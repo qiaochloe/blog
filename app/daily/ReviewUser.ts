@@ -20,13 +20,15 @@ export type Today = {
   dates: string[];
 };
 
-// A word to review, in the sentence from the novel. gaps are the days until it
+// A word to review. sentence is from the novel, and sentences are the ones to ask
+// with, first for the review and then for each retry. gaps are the days until it
 // comes back for each rating.
 export type WordCard = {
   id: number;
   word: string;
   entries: Definition[];
   sentence: string;
+  sentences: string[];
   characters: Character[];
   gaps: number[];
 };
