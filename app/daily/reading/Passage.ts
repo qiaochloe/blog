@@ -1,4 +1,4 @@
-import { Character, Highlight, Origins } from "./ReadClient";
+import { Character, Definition, Highlight, Origins } from "./ReadClient";
 
 // Part of a token with one mark, which is for a word being highlighted now or one
 // saved before. at is where it starts in the token.
@@ -28,10 +28,46 @@ export class Passage {
     return paragraph;
   }
 
-  // The characters of a word in order. One with no origin is left out.
-  static characters(word: string, origins: Origins): Character[] {
+  // The characters of a word in order, each with only the readings it has in the
+  // word. One with nothing to show is left out. A word of one character gets no
+  // readings, since they would repeat its own entries.
+  static characters(
+    word: string,
+    origins: Origins,
+    entries: Definition[],
+  ): Character[] {
     const unique = Array.from(new Set(Array.from(word)));
-    return unique.flatMap((c) => origins[c] ?? []);
+    return unique.flatMap((c) => {
+      const origin = origins[c];
+      if (!origin) return [];
+      const readings =
+        unique.length > 1 ? Passage.readings(origin, word, entries) : [];
+      const { parts, note } = origin;
+      if (!readings.length && !parts.length && !note) return [];
+      return { ...origin, readings, pinyin: readings[0]?.pinyin ?? origin.pinyin };
+    });
+  }
+
+  // The readings a character has in a word. A syllable that lost its tone, such
+  // as xi in 出息, matches without tones. If nothing matches, all are kept.
+  private static readings(
+    { character, readings }: Character,
+    word: string,
+    entries: Definition[],
+  ): Definition[] {
+    const said = entries.flatMap(({ part, pinyin }) => {
+      const syllables = pinyin.toLowerCase().split(" ");
+      const characters = Array.from(part ?? word);
+      if (syllables.length !== characters.length) return [];
+      return syllables.filter((_, i) => characters[i] === character);
+    });
+    const plain = (s: string) =>
+      s.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").toLowerCase();
+    const exact = readings.filter((r) => said.includes(r.pinyin.toLowerCase()));
+    if (exact.length > 0) return exact;
+    const loose = said.map(plain);
+    const close = readings.filter((r) => loose.includes(plain(r.pinyin)));
+    return close.length > 0 ? close : readings;
   }
 
   // A single character counts as a phrase, so it is also found inside words.

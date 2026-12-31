@@ -207,7 +207,7 @@ export class WordDb {
         written.filter((s) => s.wordId === w.id).map((s) => s.text),
         reviews.find((r) => r.wordId === w.id)?.count ?? 0,
       ),
-      characters: Passage.characters(w.word, origins),
+      characters: Passage.characters(w.word, origins, w.entries),
       gaps: WordScheduler.gaps(w.state, date),
     }));
   }

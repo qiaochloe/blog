@@ -23,10 +23,12 @@ export type Part = {
   more?: string;
 };
 
-// How a character is built. note is there when the parts do not explain it.
+// What a character means and how it is built. readings are its dictionary entries,
+// and note is there when the parts do not explain it.
 export type Character = {
   character: string;
   pinyin: string | null;
+  readings: Definition[];
   parts: Part[];
   note: string | null;
 };
@@ -86,6 +88,9 @@ export type Highlight = { word: string; sentence: string };
 
 // Requests from the reading page. Each returns its data or an error message.
 export class ReadClient {
+  // How many meanings of a character show while reading or in a long phrase.
+  static readonly meanings = 3;
+
   // Saving this many new words in a day counts as reading that day.
   static readonly wordGoal = 10;
 

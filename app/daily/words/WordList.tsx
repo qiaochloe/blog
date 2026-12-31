@@ -205,7 +205,7 @@ function Details({
   };
 
   const today = ReviewStore.today();
-  const characters = Passage.characters(word.word, origins);
+  const characters = Passage.characters(word.word, origins, word.entries);
   return (
     <div className="sticky bottom-4 mt-3 max-h-[50vh] space-y-2 overflow-y-auto rounded-md bg-neutral-100 ring-4 ring-white px-4 py-3 text-sm">
       <p>

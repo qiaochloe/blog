@@ -477,7 +477,13 @@ function Panel({
           {focus.entries && (
             <div className="space-y-2">
               <Entries entries={focus.entries} />
-              <Brief characters={Passage.characters(focus.text, origins)} />
+              <Brief
+                characters={Passage.characters(
+                  focus.text,
+                  origins,
+                  focus.entries,
+                )}
+              />
             </div>
           )}
         </div>

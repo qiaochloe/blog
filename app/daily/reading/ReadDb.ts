@@ -231,7 +231,7 @@ export class ReadDb {
     const here = saved.filter((w) => text.includes(w.word));
     const added = saved.filter((w) => w.added === date);
     const today = added.filter((w) => !w.removed).map((w) => w.word);
-    const origins = await CharacterDb.find([text, ...today]);
+    const origins = await CharacterDb.find([text, ...today], ReadClient.meanings);
     return {
       book,
       added: added.length,
