@@ -30,6 +30,31 @@ export class Segmenter {
     return Segmenter.join(pieces, entries);
   }
 
+  // The same tokens with each term as one token, longest terms first. A short
+  // term counts only where it already starts and ends between tokens, since 下头
+  // is not a word in 一下头晕.
+  static mark(tokens: string[], terms: string[]): string[] {
+    const text = tokens.join("");
+    const edges = new Set([0]);
+    let end = 0;
+    for (const token of tokens) edges.add((end += token.length));
+    const taken: boolean[] = new Array(text.length).fill(false);
+    for (const term of [...terms].sort((a, b) => b.length - a.length)) {
+      let at = text.indexOf(term);
+      for (; at >= 0; at = text.indexOf(term, at + 1)) {
+        const to = at + term.length;
+        const whole = edges.has(at) && edges.has(to);
+        if (!whole && term.length < 3) continue;
+        if (taken.slice(at, to).some(Boolean)) continue;
+        taken.fill(true, at, to);
+        edges.add(at).add(to);
+        for (let i = at + 1; i < to; i++) edges.delete(i);
+      }
+    }
+    const cuts = Array.from(edges).sort((a, b) => a - b);
+    return cuts.slice(1).map((cut, i) => text.slice(cuts[i], cut));
+  }
+
   // Takes the longest known word each time.
   private static split(
     text: string,

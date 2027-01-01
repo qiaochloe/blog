@@ -1,8 +1,11 @@
 // part is set when a phrase has no entry of its own and this is one word in it.
+// source is set when the meaning is not from CC-CEDICT. A story meaning was
+// written for the book the word is in.
 export type Definition = {
   pinyin: string;
   definitions: string[];
   part?: string;
+  source?: "story" | "wiktionary";
 };
 
 export type Role =
@@ -79,6 +82,8 @@ export type Chapter = {
   // Paragraphs split into words.
   paragraphs: string[][];
   entries: Record<string, Definition[]>;
+  // Slang, story terms and names in this chapter.
+  terms: string[];
   // Cantonese for every word with entries.
   jyutping: Record<string, string>;
   origins: Origins;
@@ -113,9 +118,9 @@ export class ReadClient {
     return ReadClient.send<{ id: number }>("books", { url });
   }
 
-  static define(text: string) {
+  static define(book: number, text: string) {
     return ReadClient.send<{ entries: Definition[]; jyutping: string }>(
-      `define?text=${encodeURIComponent(text)}`,
+      `define?book=${book}&text=${encodeURIComponent(text)}`,
     );
   }
 

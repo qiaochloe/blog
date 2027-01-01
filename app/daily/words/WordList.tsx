@@ -7,6 +7,7 @@ import { ReviewStore } from "app/daily/ReviewStore";
 import { ListedWord, ReviewUser } from "app/daily/ReviewUser";
 import Cantonese from "../reading/Cantonese";
 import Entries from "../reading/Entries";
+import Pleco from "../reading/Pleco";
 import OriginList from "../reading/Origins";
 import { Passage } from "../reading/Passage";
 import type { Origins } from "../reading/ReadClient";
@@ -225,6 +226,7 @@ function Details({
         >
           <Volume2 className="size-4" />
         </button>
+        <Pleco word={word.word} />
         <button
           className="float-right leading-6 text-neutral-600 hover:underline"
           disabled={busy}

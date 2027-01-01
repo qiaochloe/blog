@@ -98,6 +98,8 @@ export const chapters = table(
     glossed: jsonb().$type<Pick<Chapter, "paragraphs" | "entries">>(),
     readOn: date(),
     stoppedAt: integer(),
+    // Whether the daily run has looked for terms in it.
+    scanned: boolean().notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.bookId, t.number] })],
 );
@@ -163,6 +165,36 @@ export const dict = table(
     definitions: text().array().notNull(),
   },
   (t) => [index().on(t.simplified)],
+);
+
+// Meanings from Wiktionary that CC-CEDICT lacks, loaded by load-wiktionary.mts.
+// They are slang and fiction senses, and words it has no entry for. Kept apart
+// from dict so they never decide how text is split into words.
+export const wiktionary = table(
+  "wiktionary",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    simplified: text().notNull(),
+    pinyin: text().notNull(),
+    definitions: text().array().notNull(),
+  },
+  (t) => [index().on(t.simplified)],
+);
+
+// Slang, story terms and names in a book, with what they mean there. Written by
+// the daily run before the chapter is read.
+export const terms = table(
+  "terms",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    bookId: integer()
+      .notNull()
+      .references(() => books.id),
+    word: text().notNull(),
+    pinyin: text().notNull(),
+    meaning: text().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.bookId, t.word)],
 );
 
 // How characters are built, loaded by scripts/load-origins.mts and shared by

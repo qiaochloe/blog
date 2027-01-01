@@ -7,6 +7,7 @@ import Progress from "./Progress";
 import Cantonese from "./reading/Cantonese";
 import Entries from "./reading/Entries";
 import Origins from "./reading/Origins";
+import Pleco from "./reading/Pleco";
 import { ReviewUser, WordCard } from "./ReviewUser";
 
 // Numbered as FSRS does.
@@ -141,6 +142,7 @@ export default function WordReview({
           <div className="mt-3 space-y-1 rounded-md bg-[var(--fill,var(--color-neutral-100))] px-4 py-3 text-sm">
             <p lang="zh-Hans" className="text-base font-semibold">
               {card.word}
+              <Pleco word={card.word} />
               <button
                 lang="en"
                 className="float-right text-sm font-normal leading-6 text-neutral-600 hover:underline"

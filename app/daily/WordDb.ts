@@ -3,6 +3,7 @@ import { and, asc, count, eq, inArray, isNull, lte, min } from "drizzle-orm";
 import { books, chapters, sentences, wordReviews, words } from "db/schema";
 import { CharacterDb } from "./CharacterDb";
 import { Jyutping } from "./reading/Jyutping";
+import { Meanings } from "./reading/Meanings";
 import { Passage } from "./reading/Passage";
 import { ReviewDb } from "./ReviewDb";
 import { ReviewStore } from "./ReviewStore";
@@ -97,8 +98,10 @@ export class WordDb {
       )
       .where(and(eq(words.pin, pin), isNull(words.removed)))
       .orderBy(asc(words.bookId), asc(words.chapter), asc(words.id));
-    return rows.map(({ state, ...word }) => ({
+    const meanings = await Meanings.add(rows);
+    return rows.map(({ state, ...word }, i) => ({
       ...word,
+      entries: meanings[i],
       jyutping: Jyutping.of(word.word),
       progress: WordScheduler.progress(state, word.due),
     }));
@@ -186,8 +189,9 @@ export class WordDb {
   ): Promise<WordCard[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((w) => w.id);
-    const [origins, written, reviews] = await Promise.all([
+    const [origins, meanings, written, reviews] = await Promise.all([
       CharacterDb.find(rows.map((w) => w.word)),
+      Meanings.add(rows),
       ReviewDb.db()
         .select({ wordId: sentences.wordId, text: sentences.text })
         .from(sentences)
@@ -200,10 +204,10 @@ export class WordDb {
         .groupBy(wordReviews.wordId),
     ]);
     const jyutping = Jyutping.all(rows.map((w) => w.word));
-    return rows.map((w) => ({
+    return rows.map((w, i) => ({
       id: w.id,
       word: w.word,
-      entries: w.entries,
+      entries: meanings[i],
       jyutping: jyutping[w.word],
       sentence: w.sentence,
       sentences: WordDb.rotation(
@@ -214,7 +218,7 @@ export class WordDb {
       characters: Passage.characters(
         w.word,
         origins,
-        w.entries,
+        meanings[i],
         jyutping[w.word],
       ),
       gaps: WordScheduler.gaps(w.state, date),
