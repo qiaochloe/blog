@@ -169,18 +169,15 @@ export class WordDb {
     };
   }
 
-  // Sentences in the order to ask with. The first review uses the novel's, and
-  // each later one uses the next written one. Retries go backward from there, so
-  // they do not use up the sentence for the next review.
-  private static rotation(
+  // The sentence to ask with. The first review uses the novel's, and each later
+  // one uses the next written one.
+  private static prompt(
     original: string,
     written: string[],
     reviews: number,
-  ): string[] {
-    const back = [...written].reverse();
-    if (reviews === 0 || back.length === 0) return [original, ...back];
-    const start = back.length - 1 - ((reviews - 1) % back.length);
-    return [...back.slice(start), ...back.slice(0, start)];
+  ): string {
+    if (reviews === 0 || written.length === 0) return original;
+    return written[(reviews - 1) % written.length];
   }
 
   private static async cards(
@@ -210,7 +207,7 @@ export class WordDb {
       entries: meanings[i],
       jyutping: jyutping[w.word],
       sentence: w.sentence,
-      sentences: WordDb.rotation(
+      prompt: WordDb.prompt(
         w.sentence,
         written.filter((s) => s.wordId === w.id).map((s) => s.text),
         reviews.find((r) => r.wordId === w.id)?.count ?? 0,

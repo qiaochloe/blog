@@ -41,8 +41,7 @@ function Marked({ text, word }: { text: string; word: string }) {
 }
 
 // Words from the reading page that are due today, one at a time. A forgotten word
-// returns at the end in another sentence until it is remembered. Nothing shows
-// after the last one.
+// returns at the end until it is remembered. Nothing shows after the last one.
 export default function WordReview({
   words,
   onReviewed,
@@ -55,15 +54,13 @@ export default function WordReview({
   const router = useRouter();
   const [total] = useState(words.length);
   const [queue, setQueue] = useState(() =>
-    words.map((card) => ({ card, tries: 0 })),
+    words.map((card) => ({ card, retry: false })),
   );
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const { card, tries } = queue[0] ?? { card: null, tries: 0 };
-  const retry = tries > 0;
-  const sentence = card?.sentences[tries % card.sentences.length] ?? "";
+  const { card, retry } = queue[0] ?? { card: null, retry: false };
   const choices = retry ? retryRatings : ratings;
 
   // Only the first rating is saved, since it shows what was remembered after
@@ -80,7 +77,7 @@ export default function WordReview({
       onReviewed?.();
     }
     const rest = queue.slice(1);
-    if (rating === 1) rest.push({ card, tries: tries + 1 });
+    if (rating === 1) rest.push({ card, retry: true });
     advance(rest);
   };
 
@@ -128,7 +125,7 @@ export default function WordReview({
         color="bg-sap-green-400"
       />
       <p lang="zh-Hans" className="mt-3 text-xl leading-relaxed">
-        <Marked text={sentence} word={card.word} />
+        <Marked text={card.prompt} word={card.word} />
       </p>
 
       {!shown && (
@@ -157,7 +154,7 @@ export default function WordReview({
             </p>
             <Entries entries={card.entries} />
             <Cantonese word={card.word} jyutping={card.jyutping} />
-            {sentence !== card.sentence && (
+            {card.prompt !== card.sentence && (
               <p lang="zh-Hans" className="pt-1 text-neutral-600">
                 <Marked text={card.sentence} word={card.word} />
               </p>

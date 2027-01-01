@@ -21,16 +21,15 @@ export type Today = {
   days: Record<string, number>;
 };
 
-// A word to review. sentence is from the novel, and sentences are the ones to ask
-// with, first for the review and then for each retry. gaps are the days until it
-// comes back for each rating.
+// A word to review. sentence is from the novel, and prompt is the one to ask
+// with. gaps are the days until it comes back for each rating.
 export type WordCard = {
   id: number;
   word: string;
   entries: Definition[];
   jyutping: string;
   sentence: string;
-  sentences: string[];
+  prompt: string;
   characters: Character[];
   gaps: number[];
 };
