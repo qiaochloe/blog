@@ -2,20 +2,13 @@ import { ReviewStore } from "./ReviewStore";
 
 export type Day = { date: string | null; count: number };
 
-// Days with an answer, a word review or reading. A date is given once for each of
-// the three that counts that day.
+// How many of the three daily things were done on each day.
 export class ActiveDays {
-  readonly counts = new Map<string, number>();
-
-  constructor(dates: string[]) {
-    for (const date of dates) {
-      this.counts.set(date, (this.counts.get(date) ?? 0) + 1);
-    }
-  }
+  constructor(readonly counts: Record<string, number>) {}
 
   // Years with activity, newest first, always including the current one.
   years(today: string): number[] {
-    const all = [...Array.from(this.counts.keys()), today];
+    const all = [...Object.keys(this.counts), today];
     const years = all.map((d) => parseInt(d.slice(0, 4), 10));
     return Array.from(new Set(years)).sort((a, b) => b - a);
   }
@@ -44,7 +37,7 @@ export class ActiveDays {
           continue;
         }
         const date = day.toISOString().slice(0, 10);
-        column.push({ date, count: this.counts.get(date) ?? 0 });
+        column.push({ date, count: this.counts[date] ?? 0 });
         if (d === 0 && day.getUTCMonth() !== prevMonth) {
           prevMonth = day.getUTCMonth();
           label = ReviewStore.months[prevMonth];

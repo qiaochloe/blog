@@ -33,12 +33,15 @@ export default function Today({ today, date }: { today: State; date: string }) {
     if (cards) setExtra(cards);
   };
 
-  // Something with nothing to do counts as done.
+  // Having no words or question counts once something else is done. The calendar
+  // uses the same rule, so its square for today matches the tree.
+  const active = today.active || Object.values(done).some(Boolean);
   const full = {
-    words: done.words || words.cards.length === 0,
-    chapter: done.chapter || (!chapter && reading.books > 0),
-    question: done.question || !question,
+    words: done.words || (active && words.cards.length === 0),
+    chapter: done.chapter,
+    question: done.question || (active && !question),
   };
+  const count = Object.values(full).filter(Boolean).length;
 
   return (
     <div>
@@ -81,9 +84,9 @@ export default function Today({ today, date }: { today: State; date: string }) {
             {...sections.reading}
             done={full.chapter}
             more={
-              reading.books === 0
-                ? { href: "/daily/reading", text: "Add a novel" }
-                : undefined
+              full.chapter
+                ? undefined
+                : { href: "/daily/reading", text: "Add a novel" }
             }
           />
         ) : done.chapter ? (
@@ -112,7 +115,7 @@ export default function Today({ today, date }: { today: State; date: string }) {
             </div>
             <WordReview words={extra} onDone={() => setExtra([])} />
           </Panel>
-        ) : full.words ? (
+        ) : done.words || words.cards.length === 0 ? (
           <>
             <Line
               {...sections.words}
@@ -143,7 +146,10 @@ export default function Today({ today, date }: { today: State; date: string }) {
       </div>
 
       <div className="mt-10">
-        <ReviewCalendar dates={today.dates} today={date} />
+        <ReviewCalendar
+          counts={{ ...today.days, [date]: count }}
+          today={date}
+        />
       </div>
     </div>
   );

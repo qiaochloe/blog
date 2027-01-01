@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { answers, cards, users } from "db/schema";
 import type { Question } from "./ReviewStore";
 
@@ -26,13 +26,26 @@ export class ReviewDb {
     return rows[0]?.name ?? null;
   }
 
-  // Days with an answer from this person.
-  static async dates(pin: string): Promise<string[]> {
-    const rows = await ReviewDb.db()
-      .selectDistinct({ date: answers.date })
+  // Days with an answer from this person. daily is whether it was to that day's
+  // question.
+  static async answered(pin: string): Promise<{ date: string; daily: boolean }[]> {
+    return ReviewDb.db()
+      .select({
+        date: answers.date,
+        daily: sql<boolean>`${cards.date} is not distinct from ${answers.date}`,
+      })
       .from(answers)
+      .innerJoin(cards, eq(cards.id, answers.cardId))
       .where(eq(answers.pin, pin));
-    return rows.map((r) => r.date);
+  }
+
+  // Every day that has a daily question.
+  static async dailies(): Promise<string[]> {
+    const rows = await ReviewDb.db()
+      .select({ date: cards.date })
+      .from(cards)
+      .where(isNotNull(cards.date));
+    return rows.flatMap((r) => r.date ?? []);
   }
 
   // Cards with this person's answers. Cards are selected without their

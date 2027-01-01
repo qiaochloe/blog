@@ -17,13 +17,13 @@ const weekdayLabels: Record<number, string> = { 1: "Mon", 3: "Wed", 5: "Fri" };
 // One square per day, one column per week, like a contribution graph. Doing more
 // in a day makes it darker, and an active day links to its questions.
 export default function ReviewCalendar({
-  dates,
+  counts,
   today,
 }: {
-  dates: string[];
+  counts: Record<string, number>;
   today: string;
 }) {
-  const days = new ActiveDays(dates);
+  const days = new ActiveDays(counts);
   const years = days.years(today);
   const [year, setYear] = useState(years[0]);
   const [tip, setTip] = useState<string | null>(null);

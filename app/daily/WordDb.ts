@@ -10,10 +10,11 @@ import { ListedWord, WordCard } from "./ReviewUser";
 import { WordScheduler } from "./WordScheduler";
 
 // Days with a review, and spans when a word was due. A span ends the day the word
-// was reviewed or removed, or is null if it still waits.
-type WordHistory = {
+// was reviewed or removed, or is null if it still waits. fresh is for the wait
+// before a word's first review.
+export type WordHistory = {
   reviewed: string[];
-  waits: { from: string; to: string | null }[];
+  waits: { from: string; to: string | null; fresh: boolean }[];
 };
 
 // Server side queries for word reviews.
@@ -50,12 +51,14 @@ export class WordDb {
     for (const word of saved) {
       let state: unknown = null;
       let due = ReviewStore.addDays(word.added, 1);
+      let fresh = true;
       for (const { wordId, date, rating } of reviews) {
         if (wordId !== word.id) continue;
-        waits.push({ from: due, to: date });
+        waits.push({ from: due, to: date, fresh });
+        fresh = false;
         ({ state, due } = WordScheduler.next(state, date, rating as Grade));
       }
-      waits.push({ from: word.due, to: word.removed });
+      waits.push({ from: word.due, to: word.removed, fresh });
     }
     return {
       reviewed: Array.from(new Set(reviews.map((r) => r.date))),
@@ -63,12 +66,14 @@ export class WordDb {
     };
   }
 
-  // Whether a date had no words to review.
-  static free({ reviewed, waits }: WordHistory, date: string): boolean {
-    return (
-      !reviewed.includes(date) &&
-      !waits.some(({ from, to }) => from <= date && (!to || date < to))
-    );
+  // Whether no words were left at the end of a date. New words past the daily
+  // number can wait, as they do in a review.
+  static finished({ waits }: WordHistory, date: string): boolean {
+    const left = waits.filter(({ from, to }) => from <= date && (!to || date < to));
+    const started = waits.filter((w) => w.fresh && w.to === date).length;
+    return started >= WordDb.newPerDay
+      ? left.every((w) => w.fresh)
+      : left.length === 0;
   }
 
   // Every word still in review, in reading order.

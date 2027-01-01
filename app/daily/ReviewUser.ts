@@ -14,10 +14,10 @@ export type Today = {
   };
   // The question for the day, or null if there is none.
   question: Question | null;
-  // Every day with an answer, a word review or reading. A day is here once
-  // for each of the three. Words count when none were due and something else was
-  // done.
-  dates: string[];
+  // Whether there was an answer, a word review or reading today.
+  active: boolean;
+  // How many of the three were done, for every day with something done.
+  days: Record<string, number>;
 };
 
 // A word to review. sentence is from the novel, and sentences are the ones to ask
