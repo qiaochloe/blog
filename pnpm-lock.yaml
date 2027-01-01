@@ -90,6 +90,9 @@ importers:
       tailwindcss:
         specifier: 4.0.0-alpha.13
         version: 4.0.0-alpha.13
+      to-jyutping:
+        specifier: ^3.1.2
+        version: 3.1.2
       ts-fsrs:
         specifier: ^6.0.1
         version: 6.0.1
@@ -2137,6 +2140,9 @@ packages:
 
   tailwindcss@4.0.0-alpha.13:
     resolution: {integrity: sha512-YbLm8I10/bsGr7zrUNxn4Soj9Lc71anTWu/ulgry64rbBU4m0vov539+caeifAiKhsef2NUCW1twaqH3NfJd2Q==}
+
+  to-jyutping@3.1.2:
+    resolution: {integrity: sha512-IkXq8mx2RyJ0kx7/Caa3PeaRDsmyNmNVSl/KZwdx2Mg1HluLIRYMfbtbn5//ZJeBwt95vcHy1zgb2xUGbM6Oog==}
 
   trim-lines@3.0.1:
     resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
@@ -4362,6 +4368,8 @@ snapshots:
   supports-preserve-symlinks-flag@1.0.0: {}
 
   tailwindcss@4.0.0-alpha.13: {}
+
+  to-jyutping@3.1.2: {}
 
   trim-lines@3.0.1: {}
 

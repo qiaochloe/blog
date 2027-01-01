@@ -2,6 +2,7 @@ import type { Grade } from "ts-fsrs";
 import { and, asc, count, eq, inArray, isNull, lte, min } from "drizzle-orm";
 import { books, chapters, sentences, wordReviews, words } from "db/schema";
 import { CharacterDb } from "./CharacterDb";
+import { Jyutping } from "./reading/Jyutping";
 import { Passage } from "./reading/Passage";
 import { ReviewDb } from "./ReviewDb";
 import { ReviewStore } from "./ReviewStore";
@@ -98,6 +99,7 @@ export class WordDb {
       .orderBy(asc(words.bookId), asc(words.chapter), asc(words.id));
     return rows.map(({ state, ...word }) => ({
       ...word,
+      jyutping: Jyutping.of(word.word),
       progress: WordScheduler.progress(state, word.due),
     }));
   }
@@ -197,17 +199,24 @@ export class WordDb {
         .where(inArray(wordReviews.wordId, ids))
         .groupBy(wordReviews.wordId),
     ]);
+    const jyutping = Jyutping.all(rows.map((w) => w.word));
     return rows.map((w) => ({
       id: w.id,
       word: w.word,
       entries: w.entries,
+      jyutping: jyutping[w.word],
       sentence: w.sentence,
       sentences: WordDb.rotation(
         w.sentence,
         written.filter((s) => s.wordId === w.id).map((s) => s.text),
         reviews.find((r) => r.wordId === w.id)?.count ?? 0,
       ),
-      characters: Passage.characters(w.word, origins, w.entries),
+      characters: Passage.characters(
+        w.word,
+        origins,
+        w.entries,
+        jyutping[w.word],
+      ),
       gaps: WordScheduler.gaps(w.state, date),
     }));
   }

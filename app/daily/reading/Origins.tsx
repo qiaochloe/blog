@@ -14,7 +14,9 @@ export default function Origins({ characters }: { characters: Character[] }) {
               <span lang="zh-Hans" className="font-semibold">
                 {c.character}
               </span>{" "}
-              <span className="text-neutral-600">{c.pinyin}</span>
+              <span className="text-neutral-600">
+                {[c.pinyin, c.jyutping].filter(Boolean).join(", ")}
+              </span>
             </p>
           )}
           {c.readings.length > 0 && <p>{meaning(c)}</p>}

@@ -14,6 +14,7 @@ import {
   Preview,
   ReadClient,
 } from "./ReadClient";
+import { Jyutping } from "./Jyutping";
 import { Listing, NovelError, NovelSource } from "./NovelSource";
 import { Segmenter } from "./Segmenter";
 
@@ -243,6 +244,7 @@ export class ReadDb {
         stoppedAt,
         paragraphs,
         entries,
+        jyutping: Jyutping.all(Object.keys(entries)),
         origins,
         past: here.filter((w) => !w.known && !w.removed).map((w) => w.word),
         saved: here.map((w) => w.word),

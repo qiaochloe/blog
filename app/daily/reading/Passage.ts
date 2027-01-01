@@ -30,13 +30,16 @@ export class Passage {
 
   // The characters of a word in order, each with only the readings it has in the
   // word. One with nothing to show is left out. A word of one character gets no
-  // readings, since they would repeat its own entries.
+  // readings, since they would repeat its own entries. jyutping is for the word.
   static characters(
     word: string,
     origins: Origins,
     entries: Definition[],
+    jyutping: string,
   ): Character[] {
     const unique = Array.from(new Set(Array.from(word)));
+    const syllables = jyutping.split(" ");
+    const aligned = syllables.length === Array.from(word).length;
     return unique.flatMap((c) => {
       const origin = origins[c];
       if (!origin) return [];
@@ -44,7 +47,12 @@ export class Passage {
         unique.length > 1 ? Passage.readings(origin, word, entries) : [];
       const { parts, note } = origin;
       if (!readings.length && !parts.length && !note) return [];
-      return { ...origin, readings, pinyin: readings[0]?.pinyin ?? origin.pinyin };
+      return {
+        ...origin,
+        readings,
+        pinyin: readings[0]?.pinyin ?? origin.pinyin,
+        jyutping: aligned ? syllables[Array.from(word).indexOf(c)] : undefined,
+      };
     });
   }
 

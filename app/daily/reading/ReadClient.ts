@@ -24,10 +24,12 @@ export type Part = {
 };
 
 // What a character means and how it is built. readings are its dictionary entries,
-// and note is there when the parts do not explain it.
+// and note is there when the parts do not explain it. jyutping is set once it is
+// known which word the character is in.
 export type Character = {
   character: string;
   pinyin: string | null;
+  jyutping?: string;
   readings: Definition[];
   parts: Part[];
   note: string | null;
@@ -77,6 +79,8 @@ export type Chapter = {
   // Paragraphs split into words.
   paragraphs: string[][];
   entries: Record<string, Definition[]>;
+  // Cantonese for every word with entries.
+  jyutping: Record<string, string>;
   origins: Origins;
   // Words in this chapter that were saved before and are not known yet.
   past: string[];
@@ -110,7 +114,7 @@ export class ReadClient {
   }
 
   static define(text: string) {
-    return ReadClient.send<{ entries: Definition[] }>(
+    return ReadClient.send<{ entries: Definition[]; jyutping: string }>(
       `define?text=${encodeURIComponent(text)}`,
     );
   }

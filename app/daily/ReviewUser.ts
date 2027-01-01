@@ -27,6 +27,7 @@ export type WordCard = {
   id: number;
   word: string;
   entries: Definition[];
+  jyutping: string;
   sentence: string;
   sentences: string[];
   characters: Character[];
@@ -38,6 +39,7 @@ export type ListedWord = {
   id: number;
   word: string;
   entries: Definition[];
+  jyutping: string;
   sentence: string;
   bookId: number;
   book: string;

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "app/components/Button";
 import Progress from "./Progress";
+import Cantonese from "./reading/Cantonese";
 import Entries from "./reading/Entries";
 import Origins from "./reading/Origins";
 import { ReviewUser, WordCard } from "./ReviewUser";
@@ -150,6 +151,7 @@ export default function WordReview({
               </button>
             </p>
             <Entries entries={card.entries} />
+            <Cantonese word={card.word} jyutping={card.jyutping} />
             {sentence !== card.sentence && (
               <p lang="zh-Hans" className="pt-1 text-neutral-600">
                 <Marked text={card.sentence} word={card.word} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Volume2 } from "lucide-react";
 import { ReviewStore } from "app/daily/ReviewStore";
 import { ListedWord, ReviewUser } from "app/daily/ReviewUser";
+import Cantonese from "../reading/Cantonese";
 import Entries from "../reading/Entries";
 import OriginList from "../reading/Origins";
 import { Passage } from "../reading/Passage";
@@ -205,7 +206,12 @@ function Details({
   };
 
   const today = ReviewStore.today();
-  const characters = Passage.characters(word.word, origins, word.entries);
+  const characters = Passage.characters(
+    word.word,
+    origins,
+    word.entries,
+    word.jyutping,
+  );
   return (
     <div className="sticky bottom-4 mt-3 max-h-[50vh] space-y-2 overflow-y-auto rounded-md bg-neutral-100 ring-4 ring-white px-4 py-3 text-sm">
       <p>
@@ -229,6 +235,7 @@ function Details({
       </p>
       {failed && <p className="text-red-600">Could not save. Try again.</p>}
       <Entries entries={word.entries} />
+      <Cantonese word={word.word} jyutping={word.jyutping} />
       {characters.length > 0 && <OriginList characters={characters} />}
       <p lang="zh-Hans" className="text-neutral-600">
         {word.sentence}

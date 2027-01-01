@@ -16,6 +16,7 @@ import {
   Origins,
   ReadClient,
 } from "./ReadClient";
+import Cantonese from "./Cantonese";
 import Entries from "./Entries";
 import { Draft, Passage } from "./Passage";
 import { Brief } from "./Origins";
@@ -23,7 +24,12 @@ import { Speech } from "./Speech";
 
 const plain = "text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
 
-type Focus = { text: string; sentence: string; entries: Definition[] | null };
+type Focus = {
+  text: string;
+  sentence: string;
+  entries: Definition[] | null;
+  jyutping: string;
+};
 
 // One chapter. Clicking a word highlights it, says it and shows its meaning in
 // the margin, or at the bottom on small screens. Words saved before keep their
@@ -134,12 +140,18 @@ export default function ChapterView({
   const look = async ({ word, sentence }: Highlight) => {
     const known = chapter.entries[word];
     if (!muted) Speech.say(word);
-    setFocus({ text: word, sentence, entries: known ?? null });
+    setFocus({
+      text: word,
+      sentence,
+      entries: known ?? null,
+      jyutping: chapter.jyutping[word] ?? "",
+    });
     if (known) return;
-    const { entries } = await ReadClient.define(word).catch(() => ({
+    const found = await ReadClient.define(word).catch(() => ({
       entries: [] as Definition[],
+      jyutping: "",
     }));
-    setFocus((f) => (f?.text === word ? { ...f, entries } : f));
+    setFocus((f) => (f?.text === word ? { ...f, ...found } : f));
   };
 
   // Selecting text shows the phrase, which can then be highlighted.
@@ -477,11 +489,13 @@ function Panel({
           {focus.entries && (
             <div className="space-y-2">
               <Entries entries={focus.entries} />
+              <Cantonese word={focus.text} jyutping={focus.jyutping} />
               <Brief
                 characters={Passage.characters(
                   focus.text,
                   origins,
                   focus.entries,
+                  focus.jyutping,
                 )}
               />
             </div>
