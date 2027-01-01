@@ -19,13 +19,17 @@ export default function Today({ today, date }: { today: State; date: string }) {
   const { words, reading, question } = today;
   const chapter = reading.next;
   const [done, setDone] = useState({
-    words: words.done,
+    words: words.reviewed,
     chapter: reading.done,
     question: question !== null && question.response !== null,
   });
+  // Whether the last word due was reviewed or removed.
+  const [noWords, setNoWords] = useState(words.cards.length === 0);
   // New words asked for after the daily ones.
   const [extra, setExtra] = useState<WordCard[]>([]);
   const [failed, setFailed] = useState(false);
+
+  const wordReviewed = () => setDone((d) => ({ ...d, words: true }));
 
   const moreWords = async () => {
     const cards = await ReviewUser.moreWords();
@@ -33,11 +37,12 @@ export default function Today({ today, date }: { today: State; date: string }) {
     if (cards) setExtra(cards);
   };
 
-  // Having no words or question counts once something else is done. The calendar
-  // uses the same rule, so its square for today matches the tree.
+  // One review is enough for words. Having no words or question counts once
+  // something else is done. The calendar uses the same rule, so its square for
+  // today matches the tree.
   const active = today.active || Object.values(done).some(Boolean);
   const full = {
-    words: done.words || (active && words.cards.length === 0),
+    words: done.words || (active && noWords),
     chapter: done.chapter,
     question: done.question || (active && !question),
   };
@@ -113,9 +118,13 @@ export default function Today({ today, date }: { today: State; date: string }) {
               <Name {...sections.words} />
               <Done section={sections.words} />
             </div>
-            <WordReview words={extra} onDone={() => setExtra([])} />
+            <WordReview
+              words={extra}
+              onReviewed={wordReviewed}
+              onDone={() => setExtra([])}
+            />
           </Panel>
-        ) : done.words || words.cards.length === 0 ? (
+        ) : noWords ? (
           <>
             <Line
               {...sections.words}
@@ -139,7 +148,8 @@ export default function Today({ today, date }: { today: State; date: string }) {
             </p>
             <WordReview
               words={words.cards}
-              onDone={() => setDone((d) => ({ ...d, words: true }))}
+              onReviewed={wordReviewed}
+              onDone={() => setNoWords(true)}
             />
           </Panel>
         )}

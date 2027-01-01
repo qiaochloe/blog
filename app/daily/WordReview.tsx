@@ -45,9 +45,11 @@ function Marked({ text, word }: { text: string; word: string }) {
 // after the last one.
 export default function WordReview({
   words,
+  onReviewed,
   onDone,
 }: {
   words: WordCard[];
+  onReviewed?: () => void;
   onDone?: () => void;
 }) {
   const router = useRouter();
@@ -75,6 +77,7 @@ export default function WordReview({
       setBusy(false);
       setFailed(!saved);
       if (!saved) return;
+      onReviewed?.();
     }
     const rest = queue.slice(1);
     if (rating === 1) rest.push({ card, tries: tries + 1 });

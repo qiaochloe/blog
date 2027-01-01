@@ -11,11 +11,10 @@ import { ListedWord, WordCard } from "./ReviewUser";
 import { WordScheduler } from "./WordScheduler";
 
 // Days with a review, and spans when a word was due. A span ends the day the word
-// was reviewed or removed, or is null if it still waits. fresh is for the wait
-// before a word's first review.
-export type WordHistory = {
+// was reviewed or removed, or is null if it still waits.
+type WordHistory = {
   reviewed: string[];
-  waits: { from: string; to: string | null; fresh: boolean }[];
+  waits: { from: string; to: string | null }[];
 };
 
 // Server side queries for word reviews.
@@ -52,14 +51,12 @@ export class WordDb {
     for (const word of saved) {
       let state: unknown = null;
       let due = ReviewStore.addDays(word.added, 1);
-      let fresh = true;
       for (const { wordId, date, rating } of reviews) {
         if (wordId !== word.id) continue;
-        waits.push({ from: due, to: date, fresh });
-        fresh = false;
+        waits.push({ from: due, to: date });
         ({ state, due } = WordScheduler.next(state, date, rating as Grade));
       }
-      waits.push({ from: word.due, to: word.removed, fresh });
+      waits.push({ from: word.due, to: word.removed });
     }
     return {
       reviewed: Array.from(new Set(reviews.map((r) => r.date))),
@@ -67,14 +64,12 @@ export class WordDb {
     };
   }
 
-  // Whether no words were left at the end of a date. New words past the daily
-  // number can wait, as they do in a review.
-  static finished({ waits }: WordHistory, date: string): boolean {
-    const left = waits.filter(({ from, to }) => from <= date && (!to || date < to));
-    const started = waits.filter((w) => w.fresh && w.to === date).length;
-    return started >= WordDb.newPerDay
-      ? left.every((w) => w.fresh)
-      : left.length === 0;
+  // Whether a date had a review, or no words to review.
+  static done({ reviewed, waits }: WordHistory, date: string): boolean {
+    return (
+      reviewed.includes(date) ||
+      !waits.some(({ from, to }) => from <= date && (!to || date < to))
+    );
   }
 
   // Every word still in review, in reading order.

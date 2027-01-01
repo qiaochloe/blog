@@ -3,8 +3,9 @@ import type { Character, Definition, Preview } from "./reading/ReadClient";
 
 // What is done and what is left today.
 export type Today = {
-  // waiting is whether there are new words past the daily number.
-  words: { cards: WordCard[]; waiting: boolean; done: boolean };
+  // waiting is whether there are new words past the daily number, and reviewed
+  // whether any word was reviewed today.
+  words: { cards: WordCard[]; waiting: boolean; reviewed: boolean };
   reading: {
     done: boolean;
     books: number;

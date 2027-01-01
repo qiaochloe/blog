@@ -17,7 +17,7 @@ export class TodayDb {
         ReviewDb.dailies(),
       ]);
 
-    // The same rule as the tree on Today. Having nothing to do counts for words
+    // The same rule as the tree on Today. One review is enough for words. Having nothing to do counts for words
     // and the question, but only on a day with something done.
     const active = new Set([
       ...answers.map((a) => a.date),
@@ -27,7 +27,7 @@ export class TodayDb {
     const days: Today["days"] = {};
     for (const day of Array.from(active)) {
       const done = [
-        WordDb.finished(history, day),
+        WordDb.done(history, day),
         read.includes(day),
         !dailies.includes(day) || answers.some((a) => a.daily && a.date === day),
       ];
@@ -37,7 +37,7 @@ export class TodayDb {
       words: {
         cards,
         waiting,
-        done: cards.length === 0 && history.reviewed.includes(date),
+        reviewed: history.reviewed.includes(date),
       },
       reading: { ...reading, done: read.includes(date) },
       question,
