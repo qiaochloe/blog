@@ -15,7 +15,9 @@ import {
   ReadClient,
 } from "./ReadClient";
 import { Jyutping } from "./Jyutping";
+import { Meanings } from "./Meanings";
 import { Listing, NovelError, NovelSource } from "./NovelSource";
+import { Passage } from "./Passage";
 import { Segmenter } from "./Segmenter";
 
 // Server side queries for the reading page. Every book query takes a pin, so
@@ -227,12 +229,36 @@ export class ReadDb {
     ]);
     if (!book || !row) return null;
     const { title, readOn, stoppedAt } = row;
-    const { paragraphs, entries } = row.glossed ?? (await ReadDb.gloss(row));
-    const text = paragraphs.map((p) => p.join("")).join("\n");
+    const [glossed, known] = await Promise.all([
+      row.glossed ?? ReadDb.gloss(row),
+      Meanings.terms(bookId),
+    ]);
+    const text = glossed.paragraphs.map((p) => p.join("")).join("\n");
+    const terms = known.map((t) => t.word).filter((w) => text.includes(w));
+    const paragraphs = glossed.paragraphs.map((p) => Segmenter.mark(p, terms));
     const here = saved.filter((w) => text.includes(w.word));
     const added = saved.filter((w) => w.added === date);
     const today = added.filter((w) => !w.removed).map((w) => w.word);
-    const origins = await CharacterDb.find([text, ...today], ReadClient.meanings);
+    // A term can be in Latin letters, such as CP.
+    const found = Array.from(new Set(paragraphs.flat())).filter(
+      (t) => Passage.han.test(t) || terms.includes(t),
+    );
+    const [origins, meanings] = await Promise.all([
+      CharacterDb.find([text, ...today], ReadClient.meanings),
+      Meanings.add(
+        found.map((word) => ({
+          word,
+          bookId,
+          entries: glossed.entries[word] ?? [],
+        })),
+        known,
+      ),
+    ]);
+    const entries = Object.fromEntries(
+      found.flatMap((word, i) =>
+        meanings[i].length > 0 ? [[word, meanings[i]]] : [],
+      ),
+    );
     return {
       book,
       added: added.length,
@@ -244,6 +270,7 @@ export class ReadDb {
         stoppedAt,
         paragraphs,
         entries,
+        terms: terms.filter((w) => entries[w]),
         jyutping: Jyutping.all(Object.keys(entries)),
         origins,
         past: here.filter((w) => !w.known && !w.removed).map((w) => w.word),

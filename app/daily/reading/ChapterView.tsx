@@ -18,6 +18,7 @@ import {
 } from "./ReadClient";
 import Cantonese from "./Cantonese";
 import Entries from "./Entries";
+import Pleco from "./Pleco";
 import { Draft, Passage } from "./Passage";
 import { Brief } from "./Origins";
 import { Speech } from "./Speech";
@@ -111,6 +112,12 @@ export default function ChapterView({
     [chapter],
   );
 
+  // The first place each term appears. Underlining every one would be noisy.
+  const firsts = useMemo(() => {
+    const left = new Set(chapter.terms);
+    return chapter.paragraphs.map((p) => p.map((t) => left.delete(t)));
+  }, [chapter]);
+
   const click = (paragraph: string, text: string, at: number) => {
     if (window.getSelection()?.toString()) return;
     const covers = (phrase: string) => {
@@ -147,7 +154,7 @@ export default function ChapterView({
       jyutping: chapter.jyutping[word] ?? "",
     });
     if (known) return;
-    const found = await ReadClient.define(word).catch(() => ({
+    const found = await ReadClient.define(book.id, word).catch(() => ({
       entries: [] as Definition[],
       jyutping: "",
     }));
@@ -278,10 +285,13 @@ export default function ChapterView({
               {Passage.tokens(tokens, now, past).map((t, j) => {
                 const from = start;
                 start += t.text.length;
-                if (!t.word) return t.text;
+                if (!t.word && !chapter.terms.includes(t.text)) return t.text;
                 const pinyin = chapter.entries[t.text]?.[0].pinyin;
                 return (
-                  <span key={j} className="group cursor-pointer">
+                  <span
+                    key={j}
+                    className={`group cursor-pointer ${firsts[i][j] ? "underline decoration-neutral-400 decoration-dotted underline-offset-4" : ""}`}
+                  >
                     {t.pieces.map((p) => (
                       <span
                         key={p.at}
@@ -361,7 +371,11 @@ export default function ChapterView({
         >
           CC-CEDICT
         </a>
-        , CC BY-SA 4.0. Origins from{" "}
+        {" "}and{" "}
+        <a href="https://en.wiktionary.org" target="_blank">
+          Wiktionary
+        </a>
+        , CC BY-SA 4.0. Story meanings are written by AI. Origins from{" "}
         <a href="https://www.dong-chinese.com/wiki" target="_blank">
           Dong Chinese
         </a>
@@ -476,6 +490,7 @@ function Panel({
             >
               <Volume2 className="size-4" />
             </button>
+            <Pleco word={focus.text} />
             {!added && (
               <button
                 lang="en"
