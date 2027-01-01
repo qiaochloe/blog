@@ -1,7 +1,5 @@
 import { Definition } from "./ReadClient";
 
-const sources = { story: "in this story", wiktionary: "Wiktionary" };
-
 // Dictionary entries for a word, one per reading. A phrase that has no entry
 // shows the words in it.
 export default function Entries({ entries }: { entries: Definition[] }) {
@@ -13,7 +11,7 @@ export default function Entries({ entries }: { entries: Definition[] }) {
           <p className="text-neutral-600">
             {entry.part && <span lang="zh-Hans">{entry.part} </span>}
             {entry.pinyin}
-            {entry.source && `, ${sources[entry.source]}`}
+            {entry.source === "wiktionary" && ", Wiktionary"}
           </p>
           <p>{entry.definitions.join(", ")}</p>
         </div>

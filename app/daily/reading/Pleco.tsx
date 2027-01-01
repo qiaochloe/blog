@@ -18,12 +18,13 @@ export default function Pleco({ word }: { word: string }) {
 
   if (!mobile) return null;
   return (
-    <a
-      lang="en"
-      href={`plecoapi://x-callback-url/s?q=${encodeURIComponent(word)}`}
-      className="ml-3 text-sm font-normal text-neutral-600 hover:underline"
-    >
-      Pleco
-    </a>
+    <p className="pt-2">
+      <a
+        href={`plecoapi://x-callback-url/s?q=${encodeURIComponent(word)}`}
+        className="text-neutral-600 hover:underline"
+      >
+        Pleco
+      </a>
+    </p>
   );
 }

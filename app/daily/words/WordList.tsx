@@ -226,7 +226,6 @@ function Details({
         >
           <Volume2 className="size-4" />
         </button>
-        <Pleco word={word.word} />
         <button
           className="float-right leading-6 text-neutral-600 hover:underline"
           disabled={busy}
@@ -267,6 +266,7 @@ function Details({
             ? "Due for review."
             : `Next review ${ReviewStore.short(word.due, today)}.`}
       </p>
+      <Pleco word={word.word} />
     </div>
   );
 }

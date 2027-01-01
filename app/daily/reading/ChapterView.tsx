@@ -490,7 +490,6 @@ function Panel({
             >
               <Volume2 className="size-4" />
             </button>
-            <Pleco word={focus.text} />
             {!added && (
               <button
                 lang="en"
@@ -530,6 +529,7 @@ function Panel({
           ))}
         </p>
       )}
+      {focus && <Pleco word={focus.text} />}
     </div>
   );
 }
