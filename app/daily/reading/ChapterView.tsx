@@ -363,24 +363,6 @@ export default function ChapterView({
         )}
       </div>
 
-      <p className="mt-8 text-xs text-neutral-500">
-        Definitions from{" "}
-        <a
-          href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
-          target="_blank"
-        >
-          CC-CEDICT
-        </a>
-        {" "}and{" "}
-        <a href="https://en.wiktionary.org" target="_blank">
-          Wiktionary
-        </a>
-        , CC BY-SA 4.0. Story meanings are written by AI. Origins from{" "}
-        <a href="https://www.dong-chinese.com/wiki" target="_blank">
-          Dong Chinese
-        </a>
-        .
-      </p>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
       {margin &&
