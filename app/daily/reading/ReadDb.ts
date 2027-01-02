@@ -1,4 +1,15 @@
-import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
 import { books, chapters, dict, words } from "db/schema";
 import { CharacterDb } from "app/daily/CharacterDb";
 import { ReviewDb } from "app/daily/ReviewDb";
@@ -23,8 +34,24 @@ import { Segmenter } from "./Segmenter";
 // Server side queries for the reading page. Every book query takes a pin, so
 // no one can reach another person's book.
 export class ReadDb {
+  // The current chapter is the one with the last saved word. Once that one is
+  // finished it is the next unread one, or the first unread one if none follow.
   static async books(pin: string, id?: number): Promise<Book[]> {
-    return ReviewDb.db()
+    const db = ReviewDb.db();
+    const mark = db
+      .selectDistinctOn([chapters.bookId], {
+        bookId: chapters.bookId,
+        number: chapters.number,
+        savedAt: chapters.savedAt,
+      })
+      .from(chapters)
+      .where(isNotNull(chapters.savedAt))
+      .orderBy(asc(chapters.bookId), desc(chapters.savedAt))
+      .as("mark");
+    const marked = sql`(${chapters.number} = ${mark.number} and ${chapters.stoppedAt} is not null)`;
+    const current = <T>(value: SQL | AnyColumn) =>
+      sql<T>`(array_agg(${value} order by ${marked} desc nulls last, ${chapters.number} > ${mark.number} desc nulls last, ${chapters.number}) filter (where ${chapters.readOn} is null or ${marked}))[1]`;
+    return db
       .select({
         id: books.id,
         title: books.title,
@@ -32,19 +59,19 @@ export class ReadDb {
         url: books.url,
         locked: books.locked,
         total: count(chapters.number),
-        current: sql<
+        current: current<number | null>(chapters.number),
+        chapter: current<string | null>(chapters.title),
+        started: sql<boolean>`${current(chapters.stoppedAt)} is not null`,
+        lastSaved: sql<
           number | null
-        >`min(${chapters.number}) filter (where ${chapters.readOn} is null)`,
-        chapter: sql<
-          string | null
-        >`(array_agg(${chapters.title} order by ${chapters.number}) filter (where ${chapters.readOn} is null))[1]`,
-        started: sql<boolean>`(array_agg(${chapters.stoppedAt} order by ${chapters.number}) filter (where ${chapters.readOn} is null))[1] is not null`,
+        >`extract(epoch from ${mark.savedAt})::float8`,
         lastRead: sql<string | null>`max(${chapters.readOn})::text`,
       })
       .from(books)
       .innerJoin(chapters, eq(chapters.bookId, books.id))
+      .leftJoin(mark, eq(mark.bookId, books.id))
       .where(and(eq(books.pin, pin), id ? eq(books.id, id) : undefined))
-      .groupBy(books.id)
+      .groupBy(books.id, mark.number, mark.savedAt)
       .orderBy(asc(books.id));
   }
 
@@ -80,12 +107,17 @@ export class ReadDb {
     return Array.from(new Set([...finished, ...saved].map((r) => r.date)));
   }
 
-  // The next chapter in the book read most recently.
+  // The current chapter in the book with the last saved word. Books with no saved
+  // words come after, by when they were last read.
   static async next(pin: string): Promise<Omit<Today["reading"], "done">> {
     const all = await ReadDb.books(pin);
     const [book] = all
       .filter((b) => b.current !== null)
-      .sort((a, b) => (b.lastRead ?? "").localeCompare(a.lastRead ?? ""));
+      .sort(
+        (a, b) =>
+          (b.lastSaved ?? 0) - (a.lastSaved ?? 0) ||
+          (b.lastRead ?? "").localeCompare(a.lastRead ?? ""),
+      );
     const preview = book && (await ReadDb.preview(book));
     return {
       books: all.length,
@@ -93,7 +125,7 @@ export class ReadDb {
     };
   }
 
-  // The first unread chapter of a book, or null when the book is finished.
+  // The current chapter of a book, or null when the book is finished.
   private static async preview(book: Book): Promise<Preview | null> {
     if (book.current === null) return null;
     const [row] = await ReviewDb.db()
@@ -343,26 +375,40 @@ export class ReadDb {
     );
   }
 
+  // The paragraph a word was highlighted in. One kept in the browser from before
+  // paragraphs were recorded is found by its sentence.
+  private static paragraph(
+    paragraphs: string[],
+    { sentence, paragraph }: Highlight,
+  ): number {
+    if (paragraph !== undefined && paragraphs[paragraph]?.includes(sentence)) {
+      return paragraph;
+    }
+    return Math.max(
+      0,
+      paragraphs.findIndex((p) => p.includes(sentence)),
+    );
+  }
+
   // Puts highlighted words into review from the next day. A word already in
-  // review comes back the next day, and so does a removed one. The chapter is marked read, unless the
-  // reader stopped at a paragraph to resume from.
+  // review comes back the next day, and so does a removed one. The last word is
+  // where to resume, unless the chapter is finished.
   static async submit(
     pin: string,
     bookId: number,
     number: number,
     date: string,
     highlights: Highlight[],
-    stoppedAt: number | null,
+    finished: boolean,
   ) {
     const row = await ReadDb.row(pin, bookId, number);
     if (!row?.paragraphs) throw new NovelError("Chapter not found.");
 
     const text = row.paragraphs.join("\n");
-    const found = new Map(
-      highlights
-        .filter((h) => h.sentence.includes(h.word) && text.includes(h.sentence))
-        .map((h) => [h.word, h.sentence]),
+    const valid = highlights.filter(
+      (h) => h.sentence.includes(h.word) && text.includes(h.sentence),
     );
+    const found = new Map(valid.map((h) => [h.word, h.sentence]));
     const db = ReviewDb.db();
     if (found.size > 0) {
       const entries = await ReadDb.lookup(Array.from(found.keys()));
@@ -386,13 +432,16 @@ export class ReadDb {
           set: { due: sql`least(${words.due}, excluded.due)`, removed: null },
         });
     }
+    const last = valid[valid.length - 1];
+    if (!last && !finished) return;
     await db
       .update(chapters)
-      .set(
-        stoppedAt === null
+      .set({
+        ...(last && { savedAt: new Date() }),
+        ...(finished
           ? { readOn: row.readOn ?? date, stoppedAt: null }
-          : { stoppedAt: Math.min(stoppedAt, row.paragraphs.length - 1) },
-      )
+          : { stoppedAt: ReadDb.paragraph(row.paragraphs, last) }),
+      })
       .where(and(eq(chapters.bookId, bookId), eq(chapters.number, number)));
   }
 }

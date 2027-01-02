@@ -28,6 +28,7 @@ const plain = "text-sm text-neutral-600 hover:text-neutral-900 hover:underline";
 type Focus = {
   text: string;
   sentence: string;
+  paragraph?: number;
   entries: Definition[] | null;
   jyutping: string;
 };
@@ -66,7 +67,7 @@ export default function ChapterView({
   );
 
   // Highlights live in this browser, so they appear once the page is running.
-  // A chapter that was stopped partway opens at that paragraph.
+  // A chapter that was stopped partway opens at the last saved word.
   useEffect(() => {
     setMargin(document.getElementById("sidenotes-portal"));
     setHighlights(draft.load());
@@ -85,7 +86,7 @@ export default function ChapterView({
     return () => window.removeEventListener("focus", recount);
   }, [date]);
 
-  // Saved shows on the button for a moment, then it can save a new place.
+  // Saved shows on the button for a moment, then it can save more words.
   useEffect(() => {
     if (!stopped) return;
     const timer = setTimeout(() => setStopped(false), 2000);
@@ -118,7 +119,8 @@ export default function ChapterView({
     return chapter.paragraphs.map((p) => p.map((t) => left.delete(t)));
   }, [chapter]);
 
-  const click = (paragraph: string, text: string, at: number) => {
+  const click = (index: number, text: string, at: number) => {
+    const paragraph = chapter.paragraphs[index].join("");
     if (window.getSelection()?.toString()) return;
     const covers = (phrase: string) => {
       const start = paragraph.lastIndexOf(phrase, at);
@@ -139,17 +141,19 @@ export default function ChapterView({
     const highlight = {
       word,
       sentence: sentence.includes(word) ? sentence : paragraph,
+      paragraph: index,
     };
     change([...highlights, highlight]);
     look(highlight);
   };
 
-  const look = async ({ word, sentence }: Highlight) => {
+  const look = async ({ word, sentence, paragraph }: Highlight) => {
     const known = chapter.entries[word];
     if (!muted) Speech.say(word);
     setFocus({
       text: word,
       sentence,
+      paragraph,
       entries: known ?? null,
       jyutping: chapter.jyutping[word] ?? "",
     });
@@ -179,6 +183,7 @@ export default function ChapterView({
       look({
         word: text,
         sentence: sentence.includes(text) ? sentence : paragraph,
+        paragraph: Array.from(article.current.children).indexOf(p),
       });
     };
     const onChange = () => {
@@ -192,25 +197,19 @@ export default function ChapterView({
     };
   }, [chapter, muted]);
 
-  // The first paragraph on screen.
-  const place = () => {
-    const all = Array.from(article.current?.children ?? []);
-    const at = all.findIndex((p) => p.getBoundingClientRect().bottom > 16);
-    return at < 0 ? all.length - 1 : at;
-  };
-
-  // Saves the words, then finishes the chapter or keeps the place in it.
-  const submit = async (stoppedAt: number | null) => {
+  // Saves the words. Unless this finishes the chapter, the last one is where to
+  // resume.
+  const submit = async (finished: boolean) => {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
       const date = ReviewStore.today();
       const { number } = chapter;
-      await ReadClient.submit(book.id, number, date, highlights, stoppedAt);
+      await ReadClient.submit(book.id, number, date, highlights, finished);
       draft.save([]);
-      if (stoppedAt === null) setSaved(highlights.length);
-      setStopped(stoppedAt !== null);
+      if (finished) setSaved(highlights.length);
+      setStopped(!finished);
       setFocus(null);
       // The highlights clear once the new count is here, so it does not dip.
       startRefresh(() => {
@@ -233,7 +232,7 @@ export default function ChapterView({
       reached={added >= ReadClient.wordGoal}
       stopped={stopped}
       busy={busy}
-      onSave={() => submit(place())}
+      onSave={() => submit(false)}
       muted={muted}
       onMute={() => {
         Speech.mute(!muted);
@@ -246,8 +245,9 @@ export default function ChapterView({
       onLook={look}
       onAdd={() => {
         if (!focus) return;
+        const { text: word, sentence, paragraph } = focus;
         window.getSelection()?.removeAllRanges();
-        change([...highlights, { word: focus.text, sentence: focus.sentence }]);
+        change([...highlights, { word, sentence, paragraph }]);
       }}
     />
   );
@@ -279,7 +279,6 @@ export default function ChapterView({
       >
         {chapter.paragraphs.map((tokens, i) => {
           let start = 0;
-          const paragraph = tokens.join("");
           return (
             <p key={i} className="scroll-mt-4">
               {Passage.tokens(tokens, now, past).map((t, j) => {
@@ -300,7 +299,7 @@ export default function ChapterView({
                             ? "bg-tuscan-sun-100"
                             : "group-hover:bg-neutral-100"
                         }
-                        onClick={() => click(paragraph, t.text, from + p.at)}
+                        onClick={() => click(i, t.text, from + p.at)}
                       >
                         {p.mark && pinyin ? (
                           <Pinyin
@@ -325,7 +324,7 @@ export default function ChapterView({
           <button
             className={Button.style}
             disabled={busy}
-            onClick={() => submit(null)}
+            onClick={() => submit(true)}
           >
             {highlights.length === 0
               ? "Finish chapter"
@@ -433,7 +432,11 @@ function Panel({
     <div className="text-sm leading-snug">
       <div className="mb-3 flex items-center gap-3">
         <span className="min-w-12">
-          <button className={Button.inline} disabled={busy} onClick={onSave}>
+          <button
+            className={Button.inline}
+            disabled={busy || (highlights.length === 0 && !stopped)}
+            onClick={onSave}
+          >
             {stopped ? "Saved" : "Save"}
           </button>
         </span>

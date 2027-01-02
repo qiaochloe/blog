@@ -8,6 +8,7 @@ import {
   pgTableCreator,
   primaryKey,
   text,
+  timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -84,7 +85,8 @@ export const books = table(
 // Free chapters of a novel. paragraphs is null until the chapter is opened.
 // glossed is the same text split into words with their definitions, kept so
 // the dictionary is searched once per chapter.
-// stoppedAt is the paragraph to resume from in a chapter that is not finished.
+// stoppedAt is the paragraph of the last word saved, until the chapter is finished.
+// savedAt is when that was. The latest one in a book is the reader's bookmark.
 export const chapters = table(
   "chapters",
   {
@@ -98,6 +100,7 @@ export const chapters = table(
     glossed: jsonb().$type<Pick<Chapter, "paragraphs" | "entries">>(),
     readOn: date(),
     stoppedAt: integer(),
+    savedAt: timestamp({ withTimezone: true }),
     // Whether the daily run has looked for terms in it.
     scanned: boolean().notNull().default(false),
   },

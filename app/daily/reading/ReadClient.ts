@@ -48,11 +48,14 @@ export type Book = {
   url: string;
   locked: boolean;
   total: number;
-  // The first unread chapter, or null when the book is finished.
+  // The chapter with the last saved word, or the next unread one once that is
+  // finished. Null when the book is finished.
   current: number | null;
   // Its title, and whether the reader stopped partway in it.
   chapter: string | null;
   started: boolean;
+  // When a word was last saved, in seconds.
+  lastSaved: number | null;
   // The last day a chapter was finished.
   lastRead: string | null;
 };
@@ -77,7 +80,7 @@ export type Chapter = {
   number: number;
   title: string;
   readOn: string | null;
-  // The paragraph to resume from.
+  // The paragraph to resume from, which has the last saved word.
   stoppedAt: number | null;
   // Paragraphs split into words.
   paragraphs: string[][];
@@ -93,7 +96,8 @@ export type Chapter = {
   saved: string[];
 };
 
-export type Highlight = { word: string; sentence: string };
+// paragraph is where in the chapter the word was highlighted.
+export type Highlight = { word: string; sentence: string; paragraph?: number };
 
 // Requests from the reading page. Each returns its data or an error message.
 export class ReadClient {
@@ -124,16 +128,15 @@ export class ReadClient {
     );
   }
 
-  // Saves words. With a paragraph, the chapter stays open to resume there.
-  // Without one, the chapter is finished.
+  // Saves words. The last one is where to resume, unless the chapter is finished.
   static submit(
     book: number,
     number: number,
     date: string,
     words: Highlight[],
-    stoppedAt: number | null,
+    finished: boolean,
   ) {
-    const body = { book, number, date, words, stoppedAt };
+    const body = { book, number, date, words, finished };
     return ReadClient.send<{ ok: true }>("submit", body);
   }
 }
